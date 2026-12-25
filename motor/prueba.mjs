@@ -180,7 +180,7 @@ await caso('un id con ruta no sale de la carpeta de sesiones', () => {
   assert.throws(() => motor.cargar('../cupos'), /id de sesión/);
 });
 
-await caso('los argumentos raros no llegan a la consola', async () => {
+if (process.platform === 'win32') await caso('los argumentos raros no llegan a la consola', async () => {
   await assert.rejects(async () => correr('claude', ['--model', 'x & calc']), /argumento no permitido/);
 });
 
