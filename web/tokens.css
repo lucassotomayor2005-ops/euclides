@@ -1,0 +1,122 @@
+/* Tema «Base» (nombre provisorio), ronda 6. Base casi negra, tres escalones de gris, un color por función,
+   vidrio con una sola receta. Desde el 10-dic el acento es verde (#51bd62) y hay un modo día; los dos salen de la
+   paleta de realtimecolors , tomada «solo como inspiración» (09170b, f6fcf7, 51bd62, 9dd5da, 6ea6c8).
+   Todo lo que cambie de aquí en adelante se cambia en este archivo; los componentes no llevan colores sueltos. */
+:root {
+  --f-texto: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --f-num: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  --w-titulo: 600; --w-num: 600; --t-saludo: 34px; --t-saludo-m: 27px; --ls-titulo: -.015em;
+
+  --pagina: #0b0b0e; --fondo: #101015;
+  --txt: #f3f3f6; --txt2: #b9b9c4; --txt3: #8d8d9b;
+
+  --sup: rgba(22, 22, 28, .70); --sup2: rgba(255, 255, 255, .045); --sup3: rgba(255, 255, 255, .085);
+  --sup-riel: rgba(12, 12, 16, .78); --sup-solido: #17171d;
+  --linea: rgba(255, 255, 255, .16); --linea-b: 1px solid rgba(255, 255, 255, .07);
+  --borde: 1px solid rgba(255, 255, 255, .11); --borde-s: 1px solid rgba(255, 255, 255, .08);
+  --vidrio-fx: blur(20px) saturate(1.35);
+  /* vidrio sobre una escena (resumen del día, ): el mismo desenfoque, con brillo y un velo oscuro para leer
+     texto blanco encima. Va siempre sobre la escena y el panel oscuro, por eso no cambia de día. */
+  --vidrio-velo: linear-gradient(160deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .02) 55%), rgba(12, 12, 16, .5);
+  --vidrio-borde: 1px solid rgba(255, 255, 255, .26); --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, .32), 0 10px 28px rgba(0, 0, 0, .22);
+  --vidrio-t2: rgba(255, 255, 255, .9); --vidrio-t3: rgba(255, 255, 255, .8);
+  --osc-hover: rgba(255, 255, 255, .09); --osc-linea: rgba(255, 255, 255, .14);
+
+  --rad: 14px; --rad-b: 10px; --rad-c: 20px; --rad-p: 99px; --rad-env: 99px; --rad-marco: 34px;
+
+  /* paleta de la ronda 6 */
+  --verde: #51bd62; --agua: #9dd5da; --cielo: #6ea6c8;
+  --foco: #51bd62; --acc: #51bd62; --acc-t: #06180a; --ok: #4cc38a;
+  --alerta: #cf3036; --alerta-t: #fff; --peligro: #e5484d;
+  --sel: rgba(255, 255, 255, .11); --sel-t: #fff; --nav-on: #fff;
+  --nuevo-bg: rgba(255, 255, 255, .11); --nuevo-t: #fff;
+  --seg-on: rgba(255, 255, 255, .13);
+  --ej-bg: rgba(157, 213, 218, .15); --ej-t: #b7e4e8;
+
+  --caja-bg: rgba(26, 26, 33, .62); --caja-borde: 1px solid rgba(255, 255, 255, .13);
+  --sombra-c: 0 24px 70px rgba(0, 0, 0, .38);
+  --hablar-bg: rgba(255, 255, 255, .1); --hablar-t: #fff;
+  --env: #16161c; --env-t: #e9e9ee; --par: #fff; --par-t: #101015;
+  --menu-bg: #1c1c24; --burbuja: rgba(255, 255, 255, .11); --burbuja-t: #fff;
+  --uso: #51bd62; --uso2: #6ea6c8; --uso3: #9dd5da; --knob: #fff;
+
+  /* orbe de puntos de MONA */
+  --orbe: #f3ecdc;
+  /* tarjetas oscuras de la pantalla de inicio (resumen del día, Nessera) */
+  --osc: #0c0c10; --osc-t: #f3f3f6; --osc-t2: #a3a3b0;
+  /* fichas de estado: color del punto (--k) y del texto (--kt) */
+  --k-ok: #4cc38a; --kt-ok: #86e3b5; --k-pend: #f0a860; --kt-pend: #f7c493;
+  --k-info: #8ab4ff; --kt-info: #b9d1ff; --k-falla: #ff6b70; --kt-falla: #ffa0a4;
+  --metal: conic-gradient(from 0deg, #fdfdfd, #8d93a3, #ffffff, #5d6272, #e8ecf4, #9da7c4, #fbfbfb, #6f7383, #fdfdfd);
+  --metal-c: radial-gradient(circle at 50% 28%, #34343d, #0d0d11 70%); --metal-t: #d3d6de;
+  /* colores de datos (ramos, categorías, canales); los mismos en día y noche */
+  --c-lila: #b9a7ff; --c-naranjo: #f0a860; --c-rosa: #ff9fb4; --fuego1: #ff7a1a; --fuego2: #ffc24a;
+  /* botón día/noche */
+  --tema-pista: #1a1a22; --tema-pista-b: rgba(255, 255, 255, .12); --tema-k: #2a2a38; --tema-brillo: rgba(185, 167, 255, .5);
+  --tema-pista-dia: #e8efe9; --tema-k-dia: #ffffff; --tema-brillo-dia: rgba(240, 168, 96, .6); --sol: #f0a020; --luna: #c9c2ff;
+  /* arcoíris de puntos (borde mientras MONA trabaja, ola de los botones, onda de voz) */
+  --arco: conic-gradient(from 0deg, #51bd62, #9dd5da, #6ea6c8, #b9a7ff, #ff9fb4, #f0a860, #51bd62);
+  --arco-lin: linear-gradient(90deg, #51bd62, #9dd5da, #6ea6c8, #b9a7ff, #ff9fb4);
+  /* onda de voz en la caja del chat: colores vivos como la referencia, partiendo del verde de la app; los lee el canvas */
+  --voz-arco: #51bd62 #2fd0c4 #3fa2ff #8b7bff #e35bd6 #ff7a8a #ff9d3d;
+  --voz-btn: #2a2a31;  /* botones redondos lisos de la caja en modo hablar: tapan los puntos de atrás */
+  --sombra-flota: 0 24px 60px rgba(0, 0, 0, .45);
+}
+
+/* ---------- modo día (botón sol y luna) ---------- */
+html[data-tema="dia"] {
+  --voz-arco: #2f9e45 #0d9e93 #1f7ae0 #6a55e8 #c23db4 #e0485c #e07612;
+  --voz-btn: #e4ebe5;
+  --pagina: #e9f1ea; --fondo: #f6fcf7;
+  --txt: #09170b; --txt2: #3b4a3e; --txt3: #56655a;
+  --sup: rgba(255, 255, 255, .74); --sup2: rgba(9, 23, 11, .035); --sup3: rgba(9, 23, 11, .07);
+  --sup-riel: rgba(246, 252, 247, .86); --sup-solido: #ffffff;
+  --linea: rgba(9, 23, 11, .2); --linea-b: 1px solid rgba(9, 23, 11, .08);
+  --borde: 1px solid rgba(9, 23, 11, .13); --borde-s: 1px solid rgba(9, 23, 11, .09);
+  --foco: #2f8a3f; --acc: #3a9d4b; --acc-t: #041006;
+  --sel: rgba(9, 23, 11, .08); --sel-t: #09170b; --nav-on: #09170b;
+  --nuevo-bg: #09170b; --nuevo-t: #f6fcf7; --seg-on: #ffffff;
+  --ej-bg: rgba(110, 166, 200, .16); --ej-t: #245878;
+  --caja-bg: rgba(255, 255, 255, .78); --caja-borde: 1px solid rgba(9, 23, 11, .12);
+  --sombra-c: 0 18px 50px rgba(9, 23, 11, .12);
+  --hablar-bg: rgba(9, 23, 11, .07); --hablar-t: #09170b;
+  --env: #09170b; --env-t: #f6fcf7; --par: #09170b; --par-t: #fff;
+  --menu-bg: #ffffff; --burbuja: #09170b; --burbuja-t: #f6fcf7;
+  --uso: #3a9d4b; --uso2: #4f8db3; --uso3: #5fb0b7; --knob: #fff;
+  --orbe: #09170b;
+  --osc: #0f1d12; --osc-t: #f3f8f3; --osc-t2: #a9b8ac;
+  --vidrio-velo: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 55%), rgba(12, 22, 14, .74);
+  --kt-ok: #1d7a49; --kt-pend: #8a4d0f; --kt-info: #2b5bb0; --kt-falla: #b3261e;
+  --sombra-flota: 0 20px 50px rgba(9, 23, 11, .16);
+  color-scheme: light;
+}
+
+body[data-familia="base"] .fondo {
+  background:
+    radial-gradient(75% 55% at 82% 112%, rgba(81, 189, 98, .26), transparent 70%),
+    radial-gradient(60% 50% at 8% -10%, rgba(110, 166, 200, .34), transparent 70%),
+    radial-gradient(50% 40% at 58% 46%, rgba(157, 213, 218, .08), transparent 72%),
+    #101015;
+}
+html[data-tema="dia"] body[data-familia="base"] .fondo {
+  background:
+    radial-gradient(75% 55% at 82% 112%, rgba(81, 189, 98, .22), transparent 70%),
+    radial-gradient(60% 50% at 8% -10%, rgba(110, 166, 200, .26), transparent 70%),
+    radial-gradient(50% 40% at 58% 46%, rgba(157, 213, 218, .2), transparent 72%),
+    #f6fcf7;
+}
+/* estrellas quietas de dos píxeles (decoración fija, no se mueven; de noche) */
+body[data-familia="base"] .fondo::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: rgba(255, 255, 255, .55); opacity: .4;
+  box-shadow: 96px 70px 0 rgba(255, 255, 255, .5), 210px 150px 0 rgba(255, 255, 255, .35), 330px 40px 0 rgba(255, 255, 255, .6),
+    470px 210px 0 rgba(255, 255, 255, .4), 590px 90px 0 rgba(255, 255, 255, .55), 720px 330px 0 rgba(255, 255, 255, .35),
+    860px 60px 0 rgba(255, 255, 255, .5), 990px 250px 0 rgba(255, 255, 255, .4), 1120px 120px 0 rgba(255, 255, 255, .6),
+    1260px 340px 0 rgba(255, 255, 255, .35), 1390px 80px 0 rgba(255, 255, 255, .5), 160px 520px 0 rgba(255, 255, 255, .35),
+    400px 640px 0 rgba(255, 255, 255, .5), 640px 760px 0 rgba(255, 255, 255, .4), 900px 700px 0 rgba(255, 255, 255, .5),
+    1180px 620px 0 rgba(255, 255, 255, .4), 1340px 800px 0 rgba(255, 255, 255, .55), 60px 820px 0 rgba(255, 255, 255, .4);
+}
+html[data-tema="dia"] body[data-familia="base"] .fondo::after { display: none; }
+body[data-familia="base"] .btn-par { box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+body[data-familia="base"] .caja { box-shadow: var(--sombra-c), inset 0 1px 0 rgba(255, 255, 255, .06); }

@@ -1,0 +1,47 @@
+{
+  "AXIOMA": {
+    "fuentes": [
+      "aula",
+      "notion_tareas"
+    ],
+    "palabras": [
+      "clase",
+      "prueba",
+      "entrega",
+      "examen",
+      "universidad"
+    ]
+  },
+  "NESSERA": {
+    "fuentes": [
+      "finanzas",
+      "health_connect",
+      "spotify"
+    ],
+    "fuentes_respaldo": [
+      "calendar"
+    ],
+    "palabras": [
+      "salud",
+      "entrenamiento",
+      "médico",
+      "transferencia"
+    ]
+  },
+  "OTHOS": {
+    "fuentes": [],
+    "palabras": [
+      "repositorio",
+      "código",
+      "github",
+      "euclides"
+    ]
+  },
+  "GENERAL": {
+    "fuentes": [
+      "clima",
+      "noticias"
+    ],
+    "palabras": []
+  }
+}
