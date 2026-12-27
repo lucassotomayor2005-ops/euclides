@@ -117,16 +117,6 @@
 .pulso { fill: none; stroke: #b9a7ff; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: late 2.4s ease-out infinite; }
 .leyenda-m { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
 
-/* metis: camiones */
-.carril { display: grid; grid-template-columns: 150px minmax(0, 1fr) 100px 100px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(127, 127, 140, .16); font-size: 13.5px; }
-.carril:last-child { border-bottom: 0; }
-.c-n { font-weight: 600; }
-.c-h { font-size: 12px; color: var(--txt3); text-align: right; }
-.via { position: relative; height: 26px; }
-.via::before { content: ""; position: absolute; left: 0; right: 0; top: 17px; border-top: 2px dashed var(--linea); }
-.cam { position: absolute; top: 0; left: calc((100% - 36px) * var(--v)); --k: #4cc38a; }
-.cam.falla { --k: #ff6b70; }
-.cam svg { display: block; fill: var(--k); }
 
 /* sócrates */
 .bl-lamp { display: grid; }
@@ -160,9 +150,6 @@
 .movil .cif .num b { font-size: 34px; }
 .movil .barras li { grid-template-columns: 78px 1fr 40px; }
 .movil .dos-col { column-count: 1; }
-.movil .carril { grid-template-columns: 1fr auto; row-gap: 6px; }
-.movil .carril .via { grid-column: 1 / -1; order: 3; }
-.movil .c-h { display: none; }
 .movil .ag-det { top: 22%; left: 0; right: 0; bottom: 0; width: auto; border-radius: 22px 22px 0 0; border-left: 0; border: var(--borde); animation-name: entra; }
 .movil .cadena { flex-direction: column; } .movil .cadena > i { width: 0; height: 14px; border-top: 0; border-left: 2px solid var(--linea); }
 .movil .lampara { width: 150px; height: 150px; }

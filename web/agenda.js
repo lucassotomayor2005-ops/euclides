@@ -907,5 +907,8 @@
   const entrar = R.alEntrar; R.alEntrar = (raiz) => { entrar(raiz); const m = raiz.closest('.marco'), v = VISTAS.get(m); if (v) cerrarTodo(v); raiz.querySelectorAll('.ax').forEach(montar); };
   setInterval(() => { if (!document.hidden && !enNotas(document.activeElement)) pintarTodo(); }, 30000);             // el reloj de la maqueta avanza: contadores y tiempo libre
   addEventListener('storage', (e) => { if (e.key === CLAVE && e.newValue) { S = null; cargar(); pintarTodo(); } });
-  window.AGENDA = { html: () => '<div class="ax"></div>', estado: () => S, leer, recomendar, termo, proponer, TODAY };
+  /* para Metis › Resumen: lo que viene hoy con hora (n eventos) y los viajes que quedan */
+  const proximos = (n = 2) => deDia(TODAY).filter((x) => x.h && x.e !== 'hecho' && aMin(x.h) > ahora()).sort(porHora).slice(0, n).map((x) => ({ id: x.id, t: x.t, h: x.h, min: aMin(x.h), dur: x.dur, tipo: x.tipo, lugar: x.lugar, color: estilo(x).a, simbolo: sim(x) }));
+  const viajesHoy = () => deDia(TODAY).filter((x) => x.e !== 'hecho').flatMap(viajes).filter((v) => v.a > ahora()).sort((a, b) => a.a - b.a).map((v) => ({ a: v.a, b: v.b, t: v.t, de: v.t.split(' → ')[0], hacia: v.t.split(' → ')[1], por: v.x.t }));
+  window.AGENDA = { html: () => '<div class="ax"></div>', estado: () => S, leer, recomendar, termo, proponer, proximos, viajesHoy, ahora, TODAY };
 })();

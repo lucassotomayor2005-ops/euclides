@@ -726,24 +726,6 @@
     const r = w.querySelector('.reu-res'); r.textContent = n === 4 ? `A las ${h}:00 pueden los 4` : `A las ${h}:00 pueden ${n} de 4`; r.classList.toggle('todos', n === 4);
   }
 
-  /* ================== METIS: todos los chats en una bandeja ================== */
-  const MSJ = [['wsp', 'Grupo Huerto', '¿Mañana a qué hora nos juntamos?', '10:42', 'Mañana a las 19:00 en la sala de siempre. Llevo el precio del riego.'], ['ig', '@tienda.ejemplo', 'Te etiquetó en una historia', '09:15', '¡Gracias por la etiqueta! Quedó muy bien el video.'],
-    ['mail', 'Profesor Física', 'Corrección de la prueba 2', '08:30', 'Hola profe, gracias por la corrección. ¿Podría revisar el punto 3b de la pauta?'], ['x', '@cuenta.ejemplo', 'Respondió a tu post', 'ayer', 'Buen punto. Lo que más me sirvió fue el ejemplo del final.'], ['wsp', 'Familia', '¿Confirmamos las fechas del viaje?', 'ayer', 'Sí, les confirmo esta noche.']];
-  const CANI = { wsp: '<path d="M4 5h16v11H9l-5 4z"/>', ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', x: '<circle cx="12" cy="12" r="3"/><path d="M15 12v1.5a2.5 2.5 0 0 0 5 0V12a8 8 0 1 0-3.2 6.4"/>' };
-  const CAN = { wsp: ['WhatsApp', 'var(--verde)'], ig: ['Instagram', 'var(--c-rosa)'], mail: ['Correo', 'var(--cielo)'], x: ['X', 'var(--txt)'] };
-  P.bandeja = () => `<div class="band" data-m="0"><div class="band-l">${MSJ.map(([c, n, s, h], k) => `<button class="band-i" data-r6="band-i" data-k="${k}" aria-pressed="${k === 0}"><span class="band-c" style="--c:${CAN[c][1]}" title="${CAN[c][0]}"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true">${CANI[c]}</svg></span><span class="fl-t"><b>${n}</b><small>${s}</small></span><time>${h}</time></button>`).join('')}</div>
-      <div class="comp"><div class="comp-cab"><span class="comp-can"></span><span class="comp-para"></span></div><div class="comp-hilo"></div><textarea class="comp-tx" rows="3" aria-label="Respuesta"></textarea>
-        <div class="comp-adj"><canvas width="150" height="110" data-s="1"></canvas><canvas width="150" height="110" data-s="3"></canvas></div>
-        <div class="comp-pie"><button class="btn-ic" aria-label="Adjuntar">${ic('mas', 'i-s')}</button><span class="comp-cola">Cola · ahora</span><button class="bt prim comp-env" data-r6="band-env">Enviar con tu Sí</button></div>
-        <div class="comp-carga" hidden><span class="px-carga">${'<i></i>'.repeat(16)}</span><b>Enviando…</b></div></div></div>`;
-  function pintarBand(w) {
-    const k = +w.dataset.m, m = MSJ[k], c = CAN[m[0]];
-    w.querySelectorAll('.band-i').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
-    w.querySelector('.comp-can').innerHTML = `<i style="--c:${c[1]}"></i>${c[0]}`; w.querySelector('.comp-para').textContent = `Para: ${m[1]}`; w.querySelector('.comp-tx').value = m[4];
-    w.querySelector('.comp-hilo').innerHTML = `<p class="hilo-m"><small>${m[1]} · ${m[3]}</small>${m[2]}</p><span class="hilo-r">Metis redactó la respuesta de abajo. Cámbiala si quieres; no sale sin tu Sí.</span>`;
-    w.querySelector('.comp-adj').hidden = !(m[0] === 'ig' || m[0] === 'x');
-  }
-
   /* ================== SISTEMA: Madonna revisa el servidor y el disco ================== */
   const CARP = [['MONA/SISTEMA', 22, -1], ['OTHOS/HUERTO', 30, -1], ['Descargas', 14, 9], ['UNIVERSIDAD', 26, -1], ['.cache', 18, -1]];
   P.madonna = () => `<div class="mad" data-e="lista"><div class="mad-cab"><span class="mad-ic">${ic('foco', 'i-s')}</span><div><b class="mad-t">Madonna · antivirus del servidor</b><small class="mad-s">Revisa los archivos nuevos cada noche</small></div><span class="mad-r"><b class="mad-tiempo">0,0 s</b><small class="mad-c">0 revisados</small></span></div>
@@ -821,8 +803,6 @@
     else if (a === 'anio') { const an = w('.anio'); an.dataset.sel = b.dataset.k; pintarAnio(an); }
     else if (a === 'reu-h') { const r = w('.reu'); r.dataset.h = b.dataset.h; pintarReu(r); }
     else if (a === 'reu-mejor') { const r = w('.reu'); let best = 8, bn = -1; for (let h = 8; h < 23; h++) { const n = GENTE.filter(g => g[1].some(([x, y]) => h >= x && h < y)).length; if (n > bn) { bn = n; best = h; } } r.dataset.h = best; pintarReu(r); }
-    else if (a === 'band-i') { const bd = w('.band'); bd.dataset.m = b.dataset.k; pintarBand(bd); }
-    else if (a === 'band-env') { const c = w('.comp'), cg = c.querySelector('.comp-carga'); cg.hidden = false; cg.querySelector('b').textContent = 'Enviando…'; c.dataset.e = 'envia'; setTimeout(() => { c.dataset.e = 'ok'; cg.querySelector('b').textContent = 'Enviado'; setTimeout(() => { cg.hidden = true; c.dataset.e = ''; c.querySelector('.comp-tx').value = ''; }, reducir() ? 0 : 1300); }, reducir() ? 0 : 1600); }
     else if (a === 'mad-ir') correrMadonna(w('.mad'));
     else if (a === 'vt') vtSel(w('.volta'), +b.dataset.k);
   };
@@ -886,7 +866,6 @@
     raiz.querySelectorAll('.fot').forEach(iniciarFotos);
     raiz.querySelectorAll('.anio').forEach(pintarAnio);
     raiz.querySelectorAll('.reu').forEach(pintarReu);
-    raiz.querySelectorAll('.band').forEach(b => { pintarBand(b); b.querySelectorAll('canvas[data-s]').forEach(c => dibujarFoto(c, +c.dataset.s)); });
     raiz.querySelectorAll('.mad').forEach(m => setTimeout(() => correrMadonna(m), 500));
   };
 })();

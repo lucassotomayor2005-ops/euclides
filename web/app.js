@@ -627,7 +627,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
 
     // estado inicial
     set('modelo', MODELO); set('nm', MODELOS[MODELO][0]); set('trabajando', '0'); set('fase', 'inicio'); set('tab', 'panel'); set('voz', '0'); set('cajon', '0'); set('hoja', '0'); set('discreto', '0');
-    ir(IR, TI); if (AG) abrirAgente(AG);
+    ir(IR, TI, Q.get('donde') || ''); if (AG) abrirAgente(AG);
     if (MODELO === 'anti') $$('[data-acc="elegir"]').forEach(x => { if (x.dataset.m === 'anti' && x.dataset.n === MODELOS.anti[0]) x.click(); });
     if (ESTADO === 'texto') { ta.value = 'Ahora hazme lo mismo para el teléfono'; marco.classList.add('tiene-texto'); }
     if (ESTADO === 'curso') { fase('curso'); trabajando(true); pasoFinal(false); }

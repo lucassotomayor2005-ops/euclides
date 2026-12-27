@@ -3,11 +3,11 @@
 (function () {
   'use strict';
   const DESTINOS = [
-    { id: 'axioma', n: 'Axioma', icono: 'axioma', tabs: ['Agenda', 'Notas', 'Correos', 'Sócrates'], sub: 'Tu vida académica y el tiempo real que te queda' },
+    { id: 'axioma', n: 'Axioma', icono: 'axioma', tabs: ['Agenda', 'Notas', 'Sócrates'], sub: 'Tu vida académica y el tiempo real que te queda' },
     { id: 'nessera', n: 'Nessera', icono: 'nessera', tabs: ['Salud', 'Finanzas'], sub: 'Cuerpo, mente, hábitos, teléfono, fotos y finanzas' },
-    { id: 'mona', n: 'MONA', icono: 'chat', tabs: ['Chat', 'Agentes', 'Mapa vivo', 'Conexiones', 'Sistema'], sub: 'La orquestadora y sus agentes' },
+    { id: 'mona', n: 'MONA', icono: 'chat', tabs: ['Chat', 'Agentes', 'Mapa vivo', 'Sistema'], sub: 'La orquestadora y sus agentes' },
     { id: 'othos', n: 'Othos', icono: 'othos', tabs: ['Proyectos', 'Huerto', 'Para revisar', 'Año'], sub: 'Tus proyectos, fechas, hitos y riesgos' },
-    { id: 'metis', n: 'Metis', icono: 'metis', tabs: ['Estado', 'Conexiones', 'Bandeja', 'Mensajes'], sub: 'Busca cada hora los datos del mundo exterior' },
+    { id: 'metis', n: 'Metis', icono: 'metis', tabs: ['Resumen', 'Conexiones'], sub: 'Tus mensajes, tu salida del día y las conexiones' },
     { id: 'ajustes', n: 'Ajustes', icono: 'ajustes', tabs: [], sub: 'Preferencias' }
   ];
   const EST = { vivo: 'En vivo', parcial: 'Parcial', diseno: 'Solo diseño', falla: 'Con falla' };
@@ -54,17 +54,6 @@
       ...c.map(([n, v, b, p]) => bl(4, n, cif(v, '', 'promedio actual', b, p))),
       bl(7, 'Promedio general por mes', cols([.6, .66, .7, .72, .78], ['Ago', 'Sep', 'Oct', 'Nov', 'Dic'], 4)),
       bl(5, 'Qué nota necesito', cif('4,3', '', 'en el examen de Física para aprobar con 4,0', .55, 'cálculo de ejemplo'))
-    );
-  }
-  function axiomaCorreos() {
-    const m = [['Profesor Física', 'Corrección de la prueba 2', 'hace 20 min', chip('pend', 'Falta tu Sí')], ['Grupo de estudio', 'Lista de entregas P3', 'hace 2 h', chip('ok', 'Ayla respondió')],
-      ['Aula virtual', 'Nueva calificación en Cálculo', 'hace 3 h', chip('info', 'Informativo')], ['Equipo Huerto', 'Reunión del jueves', 'ayer', chip('pend', 'Falta tu Sí')], ['Biblioteca', 'Préstamo por vencer', 'ayer', chip('info', 'Informativo')]];
-    return cab('Correos', 'Ayla los filtra; nada sale sin tu Sí.') + malla(
-      bl(7, 'Bandeja', m.map(([a, s, h, x], k) => `<div class="fl ${k === 0 ? 'sel' : ''}"><span class="fl-t"><b>${a}</b><small>${s}</small></span><time class="der">${h}</time>${x}</div>`).join('')),
-      bl(5, 'Borrador de MONA', `<p class="cita">«Hola profe, gracias por la corrección. ¿Podría revisar el punto 3b de la pauta? Creo que hay una diferencia de aritmética.»</p>` + `<div class="fila-bt">${btn('Enviar con tu Sí', 'prim')}${btn('Editar')}${btn('Descartar')}</div><p class="peq">No sale hasta que digas que sí.</p>`),
-      bl(4, 'Filtrados esta semana', cif(126, '', 'correos leídos por Ayla', .8, '110 informativos y 16 con acción')),
-      bl(4, 'Borradores listos', cif(4, '', 'esperan tu Sí', .4, 'ninguno se envía solo')),
-      bl(4, 'Tiempo ahorrado', cif('2 h 10', '', 'esta semana', .55, 'estimación de ejemplo'))
     );
   }
   function axiomaSocrates() {
@@ -136,15 +125,6 @@
     return cab('Mapa vivo', 'Quién está conectado con quién; el color es el estado.', 'Estados de ejemplo') +
       malla(bl(12, '', svg + `<div class="leyenda-m">${Object.keys(EST).map(k => chip(k, EST[k])).join('')}</div>`, 'bl-mapa')) + `<aside class="ag-det" hidden></aside>`;
   }
-  function monaConexiones() {
-    const c = [['WhatsApp', 'responde con Claude Haiku primero', 'hace 2 min', chip('vivo', 'En vivo')], ['Voz web', 'Sócrates', 'hace 1 h', chip('vivo', 'En vivo')], ['Euclides', 'esta app', 'ahora', chip('vivo', 'En vivo')], ['Avisos ntfy', 'al teléfono', 'hace 40 min', chip('vivo', 'En vivo')]];
-    return cab('Conexiones', 'Las puertas por donde hablas con MONA y ella contigo.') + malla(
-      bl(8, 'Canales', c.map(([n, s, h, x]) => `<div class="fl"><span class="fl-t"><b>${n}</b><small>${s}</small></span><time class="der">último mensaje ${h}</time>${x}</div>`).join('')),
-      bl(4, 'Mensajes atendidos hoy', cif(38, '', 'entre los 4 canales', .6, 'mira los atendidos, no solo «activo»')),
-      bl(7, 'Mensajes por canal esta semana', barras([['WhatsApp', .8, '142'], ['Euclides', .55, '98'], ['Voz web', .3, '54'], ['Avisos ntfy', .2, '36']])),
-      bl(5, 'Última falla', aviso('WhatsApp estuvo caído dos horas; ya está arreglado (ejemplo).', 'info'))
-    );
-  }
   function monaSistema() {
     return cab('Sistema', 'El servidor, el relevo de modelos y el freno de gasto.') + malla(
       bl(4, 'El servidor', `<div class="srv-g"><i class="latido"></i><b>En línea</b></div><p class="peq">Corre las 24 horas. Tess vigila que viva y si estás presente.</p><div class="fila-bt">${btn('Ver registro')}</div>`),
@@ -202,35 +182,8 @@
     );
   }
 
-  /* ================== METIS ================== */
-  function metisEstado() {
-    const r = [['Gmail', .9, 'hace 12 min', 'ok'], ['Google Calendar', .85, 'hace 12 min', 'ok'], ['Aula virtual', .3, 'hace 5 h', 'falla'], ['Notion', .88, 'hace 12 min', 'ok'], ['Google Drive', .8, 'hace 14 min', 'ok'], ['GitHub', .86, 'hace 12 min', 'ok']];
-    return cab('Estado', 'Metis va a buscar los datos cada hora.', 'Datos de ejemplo') + malla(
-      bl(4, 'Conexiones', cif(24, '', 'en total', null, '12 son las principales')),
-      bl(4, 'Con datos al día', cif(10, ' de 12', 'principales', .83, 'la última vuelta fue hace 12 min')),
-      bl(4, 'Con falla', cif(2, '', 'sin datos nuevos', .17, 'según el último informe', 'falla')),
-      bl(12, 'Camiones de hoy', r.map(([n, v, h, e]) => `<div class="carril"><span class="c-n">${n}</span><div class="via"><span class="cam ${e}" style="--v:${v}"><svg viewBox="0 0 12 7" width="36" height="21" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h8v5H0zM8 2h3v3H8z"/><circle cx="2.5" cy="6" r="1"/><circle cx="9" cy="6" r="1"/></svg></span></div><span class="c-h">${h}</span>${chip(e === 'ok' ? 'vivo' : 'falla', e === 'ok' ? 'Al día' : 'Sin datos')}</div>`).join(''))
-    );
-  }
-  function metisConexiones() {
-    const c = [['Gmail', 'Correos'], ['Google Calendar', 'Agenda'], ['Google Drive', 'Archivos'], ['Notion', 'Páginas'], ['GitHub', 'Repositorios'], ['cuaderno de IA', 'Cuadernos'], ['Aula virtual', 'Notas y avisos'], ['Canva', 'Diseños'], ['Obsidian', 'Bóveda'], ['ntfy', 'Avisos'], ['OneDrive', 'Documentos'], ['Spotify', 'Música']];
-    return cab('Conexiones', 'Las 12 principales; las otras 12 no se muestran aquí.', 'Datos de ejemplo') + malla(
-      bl(12, '', c.map(([n, s], k) => `<div class="fl"><span class="fl-t"><b>${n}</b><small>${s}</small></span><time class="der">${k === 6 ? 'hace 5 h' : 'hace 12 min'}</time>${chip(k === 6 || k === 11 ? 'falla' : 'vivo', k === 6 || k === 11 ? 'Sin datos' : 'Al día')}</div>`).join(''), 'dos-col'),
-      bl(12, 'Vueltas de hoy', cols([.9, .9, .9, .9, .9, .5, .9, .9, .5, .9, .9, .9], ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'], 4) + `<p class="peq">Cada columna es una vuelta por hora; las bajas son vueltas con fallas.</p>`)
-    );
-  }
+  /* METIS: Resumen, Mensajes y Conexiones viven en metis.js, metis-datos.js y metis.css. */
 
-  function metisBandeja() {
-    return cab('Bandeja', 'Todos tus chats en un lugar. Metis redacta; nada sale sin tu Sí.') + malla(
-      bl(12, '', P.bandeja()),
-      bl(4, 'Sin responder', cif(5, '', 'entre los 4 canales', .5, '2 de ellos son grupos')),
-      bl(4, 'Borradores listos', cif(3, '', 'esperan tu Sí', .3, 'ninguno sale solo')),
-      bl(4, 'Canales', cif(4, '', 'WhatsApp, Instagram, correo y X', 1, 'X necesita tu cuenta'))
-,
-      bl(7, 'Respuestas por día', cols([.4, .7, .5, .9, .3, .2, .1], ['L', 'M', 'M', 'J', 'V', 'S', 'D'], 3, ['4', '7', '5', '9', '3', '2', '1'])),
-      bl(5, 'Reglas de Metis', fl('', 'Nada sale sin tu Sí', 'en los 4 canales', chip('ok', 'Siempre')) + fl('', 'Grupos', 'solo si te nombran', '') + fl('', 'Profesores', 'borrador formal, con saludo y firma', ''))
-    );
-  }
 
   /* ================== AJUSTES ================== */
   function ajustes() {
@@ -243,23 +196,13 @@
     );
   }
 
-  function metisMensajes() {
-    const l = [['Mika · resumen de hoy', '3 chats leídos, 1 consulta lista', chip('ok', 'Lista')], ['Grupo Huerto', '14 mensajes nuevos', chip('info', 'Leído')], ['Grupo de Cálculo', 'Pregunta sobre la Tarea 3', chip('pend', 'Falta tu Sí')], ['Familia', 'Viaje de febrero: fechas', chip('pend', 'Falta tu Sí')]];
-    return cab('Mensajes', 'Mika lee tus chats y prepara las consultas.') + malla(
-      bl(5, 'Chats', l.map(([a, b, x], k) => `<div class="fl ${k === 2 ? 'sel' : ''}"><span class="fl-t"><b>${a}</b><small>${b}</small></span>${x}</div>`).join('')),
-      bl(7, 'Consulta preparada', `<p class="cita">«Tus compañeros preguntan si la Tarea 3 se entrega en LaTeX o en Word. El profesor dijo LaTeX en la clase 11.»</p><div class="fila-bt">${btn('Responder con tu Sí', 'prim')}${btn('Ignorar')}</div><p class="peq">Mika no responde por ti.</p>`),
-      bl(4, 'Chats leídos hoy', cif(9, '', 'por Mika', .7, '3 con consulta')),
-      bl(4, 'Consultas listas', cif(3, '', 'esperan tu Sí', .3, 'ninguna sale sola')),
-      bl(4, 'Ruido ignorado', cif(14, '', 'mensajes de grupos silenciados', .9, 'no te los muestra'))
-    );
-  }
 
   const MAPA = {
-    axioma: [axiomaAgenda, axiomaNotas, axiomaCorreos, axiomaSocrates],
+    axioma: [axiomaAgenda, axiomaNotas, axiomaSocrates],
     nessera: [nesseraSalud, nesseraFinanzas],
-    mona: [null, monaAgentes, monaMapa, monaConexiones, monaSistema],
+    mona: [null, monaAgentes, monaMapa, monaSistema],
     othos: [othosProyectos, othosHuerto, othosRevisar, othosAnio],
-    metis: [metisEstado, metisConexiones, metisBandeja, metisMensajes],
+    metis: [(donde) => window.METIS.resumen(donde), () => window.METIS.conexiones()],
     ajustes: [ajustes]
   };
   window.PANTALLAS = {

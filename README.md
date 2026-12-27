@@ -24,7 +24,7 @@ Abre http://localhost:8000. Verás el computador y el teléfono lado a lado.
 
 | Carpeta | Qué es | Estado |
 |---|---|---|
-| `web/` | La pantalla: chat, agenda, proyectos, salud y finanzas | Maqueta |
+| `web/` | La pantalla: chat, mensajes, conexiones, agenda, proyectos, salud y finanzas | Maqueta |
 | `motor/` | Relevo de modelos: si Claude se queda sin cupo, otro sigue la misma conversación | Funciona |
 | `mona/argos/` | Aduana de datos: decide a qué área va cada dato y tapa lo que reconoce como privado (montos, tarjetas, claves, correos) | Funciona |
 | `mona/agentes.json` | Los 21 agentes de MONA, con su rol explicado en simple | Referencia |

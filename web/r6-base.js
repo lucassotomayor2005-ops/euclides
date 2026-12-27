@@ -141,10 +141,10 @@
 
   /* ================== PILA DE AVISOS ==================
      Los avisos se apilan asomándose; al pasar el mouse se abren en lista; se descartan deslizándolos o con la ×. */
-  const AVISOS = [['Correo al profe de Física', 'Borrador listo · falta tu Sí', 'Revisar'], ['Metis quiere editar Euclides', 'Permiso para cambiar archivos', 'Revisar'], ['Publicar la web de Euclides', 'Netlify · necesita tu Sí', 'Revisar']];
+  const AVISOS = [['Correo al profe de Física', 'Borrador listo · falta tu Sí', 'Revisar', 'mensajes:c2'], ['Metis quiere editar Euclides', 'Permiso para cambiar archivos', 'Revisar'], ['Publicar la web de Euclides', 'Netlify · necesita tu Sí', 'Revisar']];
   R.pilaHTML = () => `<div class="pila" role="region" aria-label="Requiere tu Sí">
       <div class="pila-t"><b>Requiere tu Sí</b>${ej}<button class="pila-todo" data-r6="pila-todo">Ver en lista</button></div>
-      <div class="pila-l">${AVISOS.map(([t, s, b], n) => `<div class="tst" style="--n:${n}"><span class="tst-i">${ic('check', 'i-s')}</span><span class="tst-t"><b>${t}</b><small>${s}</small></span><button class="tst-b">${b}</button><button class="tst-x" data-r6="tst-x" aria-label="Descartar">${ic('x', 'i-s')}</button></div>`).join('')}</div>
+      <div class="pila-l">${AVISOS.map(([t, s, b, d], n) => `<div class="tst" style="--n:${n}"><span class="tst-i">${ic('check', 'i-s')}</span><span class="tst-t"><b>${t}</b><small>${s}</small></span><button class="tst-b" ${d ? `data-r6="tst-abre" data-d="${d}"` : ''}>${b}</button><button class="tst-x" data-r6="tst-x" aria-label="Descartar">${ic('x', 'i-s')}</button></div>`).join('')}</div>
       <p class="pila-vacia">Nada pendiente. MONA te avisa si algo necesita tu Sí.</p></div>`;
   function reordenarPila(pila) {
     const ts = [...pila.querySelectorAll('.tst:not(.fuera)')];
@@ -877,6 +877,7 @@
       if (a === 'tema') ponerTema(document.documentElement.dataset.tema === 'dia' ? 'noche' : 'dia');
       else if (a === 'pila-todo') { const p = b.closest('.pila'); p.classList.toggle('abierta'); b.textContent = p.classList.contains('abierta') ? 'Apilar' : 'Ver en lista'; }
       else if (a === 'tst-x') descartar(b.closest('.tst'));
+      else if (a === 'tst-abre') api.ir('metis', 0, b.dataset.d);   // el aviso lleva a su mensaje en Metis
       else if (a === 'foco') {      // apagado: lo enciende y muestra la ventana; encendido: solo abre o cierra la ventana
         if (marco.dataset.foco !== '1') { focoOn(true); verFoco(true, b); }
         else verFoco(!(marco.dataset.focow === '1' && b.getAttribute('aria-expanded') === 'true'), b);
