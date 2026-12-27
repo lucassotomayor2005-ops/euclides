@@ -46,27 +46,7 @@
   }
 
   /* ================== AXIOMA ================== */
-  function axiomaAgenda() {
-    return cab('Agenda', 'Lo que vence y lo que viene, ordenado por urgencia.') + malla(
-      bl(4, 'Próxima entrega', cif('Hoy', '', 'Cálculo · Tarea 3', .95, 'vence a las 18:00')),
-      bl(4, 'Semana del semestre', cif(15, ' de 18', 'semanas', .83, 'quedan 3 semanas')),
-      bl(4, 'Tiempo libre hoy', cif('5 h 40', '', 'después de clases y entregas', .42, 'sin contar el sueño')),
-      bl(7, 'Calendario', P.filtros() + P.calendario(), 'fila2'),
-      bl(5, 'Hoy',
-        fl('08:15', 'Clase · Física', 'Sala B-204', chip('ok', 'Listo')) +
-        fl('15:00', 'Estudiar · Cálculo', 'Bloque de 90 min', '') +
-        fl('18:00', 'Entrega · Cálculo Tarea 3', 'Informe en LaTeX', chip('urg', 'Vence hoy')) +
-        fl('20:30', 'Grupo de estudio', 'Falta aprobar el aviso', chip('pend', 'Falta tu Sí')) +
-        fl('22:00', 'Revisar correos', 'MONA los ordena antes', '')),
-      bl(5, 'Días para estudiar', P.rango()),
-      bl(7, 'Entregas que vienen',
-        fl('Hoy', 'Cálculo · Tarea 3', 'Informe en LaTeX', chip('urg', 'Vence hoy')) +
-        fl('Jue 17', 'Programación · Entrega 2', 'Módulo de búsqueda', chip('pend', '8 días')) +
-        fl('Vie 18', 'Huerto · Propuesta', 'Entrega del equipo', chip('info', '9 días')) +
-        fl('Mié 23', 'Física · Examen', '', chip('info', '14 días'))),
-      bl(5, 'Horas de estudio por ramo', barras([['Cálculo', .9, '9 h'], ['Estadística', .6, '6 h'], ['Programación', .45, '4 h'], ['Física', .35, '3 h']]))
-    );
-  }
+  const axiomaAgenda = () => window.AGENDA.html();   // agenda.js
   function axiomaNotas() {
     const c = [['Física', '5,6', .77, 'Examen · 23 dic'], ['Cálculo II', '5,2', .65, 'Tarea 3 · hoy'], ['Estadística', '6,1', .85, 'Informe final · 21 dic'],
       ['Programación', '5,5', .75, 'Entrega 2 · 17 dic'], ['Planificación', '5,6', .77, 'Control 2 · enero'], ['Historia del Arte', '6,0', .83, 'Ensayo entregado']];

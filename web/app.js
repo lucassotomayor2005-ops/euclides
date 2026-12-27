@@ -678,7 +678,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
       <span class="prev-sep"></span>
       <button data-p="re">Ver la entrada otra vez</button>
       <label><input type="checkbox" data-p="red"> Reducir movimiento</label>
-      <span class="prev-nota">Datos de ejemplo.</span>`;
+      <button data-ax="restaurar" title="Vuelve a cargar los datos de ejemplo de Axioma › Agenda">Datos de ejemplo</button>`;
     document.body.classList.add('probar');
     document.body.prepend(barra); document.body.appendChild(esc);
     const ajustar = () => {
