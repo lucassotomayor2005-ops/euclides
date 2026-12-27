@@ -408,7 +408,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
       // Nessera en el teléfono: la sección se elige con «Salud ▾» junto al título, en vez de la fila de botones 
       $$('.m-selt').forEach(b => { b.hidden = d.id !== 'nessera'; b.firstElementChild.textContent = d.tabs[ti] || ''; b.setAttribute('aria-label', `Sección: ${d.tabs[ti] || ''}. Cambiar de sección`); b.setAttribute('aria-expanded', 'false'); });
     }
-    function ir(dest, ti = 0) {
+    function ir(dest, ti = 0, donde = '') {   // donde = recuadro de Salud que se quiere ver al entrar
       set('destino', dest); set('ti', String(ti)); set('selt', '0');
       const esChat = dest === 'mona' && ti === 0;
       set('vista', esChat ? 'chat' : 'otra');
@@ -416,21 +416,39 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
       pintarTabs(); cerrarMenus(); set('cajon', '0'); set('hoja', '0'); set('pila', '0'); if (api.cerrarFlotas) api.cerrarFlotas();
       const vo = $('.vista-otra'), oldDet = vo.querySelector(':scope > .ag-det'); if (oldDet) oldDet.remove();
       if (!esChat) {
-        const pant = vo.querySelector('.pant'); pant.innerHTML = PD.render(dest, ti); pant.scrollTop = 0;
+        const pant = vo.querySelector('.pant'), html = PD.render(dest, ti, donde), tablero = html.startsWith('<iframe class="salud-if');
+        pant.innerHTML = tablero ? '' : html; pant.scrollTop = 0; pant.hidden = tablero; verTablero(vo, tablero ? html : '', donde);
         const det = pant.querySelector('.ag-det'); if (det) vo.appendChild(det);
         vo.querySelectorAll('[data-cuenta]').forEach(cuenta);
         R6.alEntrar(pant);
         setTimeout(() => vo.querySelectorAll('.bl-mapa').forEach(b => { b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2; }), 60);   // el mapa abre centrado en MONA
-      } else if (marco.reiniciar) marco.reiniciar();
+      } else { verTablero(vo, ''); if (marco.reiniciar) marco.reiniciar(); }
       requestAnimationFrame(() => R6.moverIndicador(marco));
+    }
+    /* Salud y Finanzas se arman una sola vez: al salir quedan fuera de la vista y en pausa; al volver, aparecen al tiro.
+       No se mueven de sitio en la página, porque mover un iframe lo vuelve a cargar. */
+    function verTablero(vo, html, donde) {
+      const t = document.createElement('template'); t.innerHTML = html; const nuevo = t.content.firstElementChild;
+      const clase = nuevo ? (nuevo.classList.contains('finanzas-if') ? 'finanzas' : 'salud') : '';
+      let ya = null;
+      vo.querySelectorAll(':scope > .salud-if').forEach((f) => {
+        const si = f.dataset.tablero === clase, dormia = f.classList.contains('dormida');
+        if (si) ya = f;
+        if (si === !dormia) return;
+        f.classList.toggle('dormida', !si); f.inert = !si;
+        if (!si) { set('veloSalud', '0'); f.contentWindow.postMessage({ salud: 'cerrar' }, location.origin === 'null' ? '*' : location.origin); }
+        f.contentWindow.postMessage({ salud: 'dormir', si: !si }, location.origin === 'null' ? '*' : location.origin);
+      });
+      if (ya) { if (donde) ya.contentWindow.postMessage({ salud: 'ver', id: donde }, location.origin === 'null' ? '*' : location.origin); }
+      else if (nuevo) { nuevo.dataset.tablero = clase; vo.appendChild(nuevo); }
     }
     function abrirAgente(id) {
       const det = $('.vista-otra > .ag-det'); if (!det) return;
       det.innerHTML = PD.agenteDetalle(id); det.hidden = false; det.style.animation = 'none'; void det.offsetWidth; det.style.animation = '';
     }
-    function fase(f) { set('fase', f); }
+    function fase(f, vuela) { R6.nesseraFase(marco, f, () => set('fase', f), vuela); }
     function trabajando(on) { set('trabajando', on ? '1' : '0'); set('piensa', on ? '1' : '0'); refrescarModelo(); R6.despertar(); }
-    const api = { refrescar: refrescarModelo, trabajando, verMas };
+    const api = { refrescar: refrescarModelo, trabajando, verMas, ir };
     R6.iniciar(marco, tipo, api);
     function pasoFinal(listo) {                     // el tercer paso: «Armando un plan…» → «Armé un plan de 5 pasos»
       const li = $('.pasos li:last-child'); if (!li) return;
@@ -439,7 +457,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
     }
     function enviar() {
       const txt = ta.value.trim();
-      fase('curso'); marco.classList.remove('tiene-texto');
+      fase('curso', true); marco.classList.remove('tiene-texto');
       const u = $('.msg-u p'); if (u && txt) u.textContent = txt;
       ta.value = ''; clearTimeout(timer);
       api.planProponer(); pasoFinal(false); $('.conv').dataset.parado = '0'; $('.conv').dataset.fin = '0';
@@ -451,7 +469,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
     }
     // lo que pide Salud desde adentro (teléfono): abrir el calendario junto al engranaje o ir a los ajustes de Euclides
     addEventListener('message', (e) => {
-      const f = $('.salud-if'); if (!f || e.source !== f.contentWindow || !e.data) return;
+      const f = $('.salud-if:not(.dormida)'); if (!f || e.source !== f.contentWindow || !e.data) return;
       if (e.data.salud === 'calendario' && marco._noxPop) marco._noxPop($('.m-barra .btn-ajustes') || $('.btn-ajustes'));
       else if (e.data.salud === 'ir' && e.data.d === 'ajustes') ir('ajustes', 0);
       else if (e.data.salud === 'velo') set('veloSalud', e.data.si ? '1' : '0');   // hoja o panel abierto en Salud: la cabecera y la barra de abajo también se oscurecen
@@ -460,7 +478,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
     marco.addEventListener('click', (e) => {   // tocar el velo de afuera cierra la hoja o el panel de Salud
       if (marco.dataset.veloSalud !== '1' || !e.target.closest('.m-barra, .m-nav, .m-estado')) return;
       e.preventDefault(); e.stopPropagation();
-      const f = $('.salud-if'); if (f && f.contentWindow) f.contentWindow.postMessage({ salud: 'cerrar' }, location.origin === 'null' ? '*' : location.origin);
+      const f = $('.salud-if:not(.dormida)'); if (f && f.contentWindow) f.contentWindow.postMessage({ salud: 'cerrar' }, location.origin === 'null' ? '*' : location.origin);
     }, true);
     marco.addEventListener('click', (e) => {
       const b = e.target.closest('[data-acc]');
@@ -470,7 +488,7 @@ const MEM_NOTAS = [['Hoy', 'Tres estilos para la pantalla MONA'], ['Hoy', 'El pi
       if (a === 'selt') { const on = marco.dataset.selt !== '1', ch = $('.m-chips'); set('selt', on ? '1' : '0'); b.setAttribute('aria-expanded', String(on)); if (on && ch) { const h = $('.m-barra'); ch.style.top = (h.offsetTop + h.offsetHeight + 2) + 'px'; const c = ch.querySelector('[aria-current]') || ch.querySelector('button'); if (c) c.focus(); } return; }
       // Nessera · Salud en el teléfono: el engranaje abre los ajustes de Salud (tema, fondo, calendario); desde ahí se llega a los de Euclides
       if (a === 'ir' && b.classList.contains('btn-ajustes') && marco.classList.contains('movil') && marco.dataset.destino === 'nessera' && marco.dataset.ti === '0') {
-        const f = $('.salud-if'); if (f && f.contentWindow) { f.contentWindow.postMessage({ salud: 'ajustes' }, location.origin === 'null' ? '*' : location.origin); return; }
+        const f = $('.salud-if:not(.dormida)'); if (f && f.contentWindow) { f.contentWindow.postMessage({ salud: 'ajustes' }, location.origin === 'null' ? '*' : location.origin); return; }
       }
       if (a !== 'campana' && !b.closest('.pila')) set('pila', '0');
       if (a === 'mas') { const on = marco.dataset.mas !== '1'; cerrarMenus(); verMas(on, !e.detail); }   // con teclado, el foco pasa al primer mosaico

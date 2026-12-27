@@ -1,13 +1,12 @@
 'use strict';
 /* ============================================================
    BARRA SUPERIOR de Cuerpo: acciones siempre a la vista (las personales, .solo-i, desaparecen en Dúo),
-   el selector Individual | Dúo, la campana y la entrada animada de «Fotos»
+   el selector Individual | Dúo, la campana y la entrada animada de «Fotos» (su botón está en Rutinas › Entrenamiento)
    ============================================================ */
 const htmlAcciones = () => `<div class="acc-c" role="group" aria-label="Acciones de Cuerpo">
       <button class="btn prim a-com solo-i" data-cp="comida" data-fk="a-com" aria-haspopup="dialog" aria-label="Anotar comida">${ic('mas')}<span>Anotar comida</span></button>
       <button class="ico-b solo-i" data-cp="escanear" data-fk="a-esc" aria-haspopup="dialog" aria-label="Escanear etiqueta, código de barras o QR" title="Escanear">${ic('camara')}</button>
-      <button class="btn a-fot solo-i" data-acc="fotos" data-fk="fotos" aria-haspopup="dialog">${ic('imagen')}<span>Fotos</span></button>
-      <button class="btn a-coa solo-i" data-cp="coach" data-fk="a-coa" aria-haspopup="dialog">${ic('coach')}<span>Coach IA</span></button>
+      <button class="btn a-coa solo-i" data-cp="coach" data-fk="a-coa" aria-haspopup="dialog">${ic('coach')}<span>MONA</span></button>
       <div class="seg seg-modo" role="group" aria-label="Modo"><button data-acc="modo" data-v="individual" data-fk="moi">Individual</button><button data-acc="modo" data-v="duo" data-fk="mod">Dúo</button></div>${htmlCampana()}</div>`;
 /* «Fotos» se abre creciendo desde su botón, con el fondo que se desenfoca y aparece en 320 ms */
 function abrirDesde(b) {

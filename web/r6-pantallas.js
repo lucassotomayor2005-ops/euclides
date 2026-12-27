@@ -51,17 +51,283 @@
       <div class="nox-der"><div class="nox-cal" role="group" aria-label="Diciembre de 2026">${SEM.map(s => `<b aria-hidden="true">${s}</b>`).join('')}${celdasMes(d => `<button class="nox-d${d === DIC.hoy ? ' hoy' : ''}${EV[d] ? ' tiene' : ''}" data-r6="nox-dia" data-d="${d}" aria-pressed="${d === DIC.hoy}" aria-label="${dsem(d)} ${d} de diciembre${EV[d] ? `, ${EV[d].length} evento${EV[d].length > 1 ? 's' : ''}` : ''}">${d}</button>`)}</div>
         <div class="nox-prox" aria-live="polite">${noxProx(DIC.hoy)}</div></div>
     </section></div>`;
-  P.inicio = () => `
-    <section class="trk cas" style="--i:5" aria-label="Nessera hoy">
-      <div class="trk-iz"><span class="trk-t">Nessera hoy</span><b class="trk-n">82</b><span class="trk-s">de 100 ${ej}</span>${R.puntos(82, 60, 'trk-pts')}</div>
-      <ul class="trk-l">${[['luna', 'Sueño', '7 h 28', 'var(--c-naranjo)'], ['pesa', 'Entreno', '4 de 5', 'var(--verde)'], ['paso', 'Pasos', '9.734', 'var(--c-lila)'], ['pulso', 'Pulso', '61', 'var(--cielo)']].map(([i, t, v, c]) => `<li><i class="trk-i" style="--c:${c}">${ICN[i]}</i><span>${t}</span><b>${v}</b></li>`).join('')}</ul>
-    </section>`;
-  const ICN = {
-    luna: '<svg viewBox="0 0 24 24"><path d="M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z"/></svg>', pesa: '<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>',
-    paso: '<svg viewBox="0 0 24 24"><path d="M5 16c2-1 4-5 6-5s3 3 5 3 3-1 3-1l1 3c-3 2-9 2-15 2z"/></svg>', pulso: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>'
+  /* ================== NESSERA HOY · EL ENJAMBRE (25-dic) ==================
+     El número es la carga del día y está hecho de puntos, encendidos hasta donde vas. Al pasar por un dato los puntos vuelan y arman su figura.
+     Nada se calcula aquí por su cuenta: Salud y Finanzas dejan un resumen («nessera.resumen.salud» y «nessera.resumen.finanzas») cada vez que guardan,
+     y los cuatro hábitos usan las mismas reglas y el mismo guardado de «Racha de Cuerpo» (salud/cuerpo/rituales.js). */
+  {
+  const NH_REC = 'nessera.recado.salud', NH_MIA = 'nessera.inicio.marcas', NH0 = {   // lo que muestran Salud y Finanzas recién abiertas
+    salud: { v: 1, k: '2026-12-18', tr: null, ini: 0, min: 52, hechos: 0, descanso: 0, extra: 8, sueno: '7 h 28', ent: 4, meta: 6, pasos: 9734, metaP: 10000, bpm: 61, bpmH: '17:40', kcal: 1780, metaK: 1800 },
+    finanzas: { v: 1, mes: '2026-12', libre: 173000 },
   };
+  const nh = { s: NH0.salud, f: NH0.finanzas, rec: null, mias: null, vivos: [], pend: false };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), azar = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const NF = new Intl.NumberFormat('es-CL', { useGrouping: 'always', maximumFractionDigits: 0 }), plata = (v) => `${v < 0 ? '−' : ''}$${NF.format(Math.abs(v))}`;
+  const NH_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const NH_DE = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, nhGuarda = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* sin almacenamiento: queda en memoria */ } };
+  function nhLeer() {
+    const l = (k) => { const o = NH_DE(`nessera.resumen.${k}`); return o && o.v === 1 ? o : NH0[k]; };
+    nh.s = l('salud'); nh.f = l('finanzas'); const r = NH_DE(NH_REC); nh.rec = r && r.dias ? r.dias[nh.s.k] || null : null;
+  }
+  const nhTr = () => (nh.rec ? nh.rec.tr : nh.s.tr), nhEnt = () => nh.s.ent + (nhTr() === 'si') - (nh.s.tr === 'si');
+  const nhCarga = () => Rituales.carga(Rituales.e, nh.s.k, nhTr, nh.s.extra), nhListos = () => Rituales.listos(Rituales.e, nh.s.k), nhItems = () => Rituales.e.friccion.items;
+  /* qué se marcó desde el inicio (1 Hora Dorada, 3 Filtro): solo eso se puede desmarcar desde aquí */
+  const nhMias = () => { const o = NH_DE(NH_MIA) || nh.mias; return o && o.k === nh.s.k ? o : { k: nh.s.k }; }, nhMia = (q, v) => { nh.mias = { ...nhMias(), [q]: v }; nhGuarda(NH_MIA, nh.mias); };
+  const nhFirma = (i) => (i === 1 ? 'si' : `si ${Rituales.e.filtro.items.map((x) => x.id + x.estado)}`);   // si después hubo una pausa o una compra, el Filtro ya no es solo del inicio
+  /* marcar un hábito desde el inicio. Devuelve cómo deshacerlo, o false si eso ya se anotó en Salud o en Finanzas (minutos, una Brasa, un reloj en marcha, un «no», una pausa): se cambia allá, aquí no se borra */
+  function nhMarcar(i) {
+    const k = nh.s.k, e = Rituales.e;
+    if (i === 0) {
+      const hecho = nhTr() === 'si', mio = nh.rec ? hecho : nh.s.ini; if (nhCarga().pilares[0] && !(hecho && mio)) return false;
+      nh.rec = hecho === (nh.s.tr !== 'si') ? null : { tr: hecho ? null : 'si' };   // si Salud ya está así, no hace falta el recado
+      const d = { ...((NH_DE(NH_REC) || {}).dias || {}) }; if (nh.rec) d[k] = nh.rec; else delete d[k];
+      nhGuarda(NH_REC, Object.keys(d).length ? { dias: d } : null); nhPintar();
+    } else if (i === 2) {
+      const ya = () => Rituales.e.friccion.noches[k] || [], q = nhItems().find((x) => !ya().includes(x.id)); if (!q) return false;
+      Rituales.preparar(k, q.id); return () => { if (ya().includes(q.id)) Rituales.preparar(k, q.id); };
+    } else {
+      const v = (i === 1 ? e.dorada : e.filtro).dias[k]; if ((i === 1 && e.dorada.reloj) || (v && !(v === 'si' && nhMias()[i] === nhFirma(i)))) return false;
+      nhMia(i, v ? 0 : nhFirma(i)); (i === 1 ? Rituales.doradaCerrar : Rituales.filtroDia)(k, v ? null : 'si');
+    }
+    return () => nhMarcar(i);
+  }
+  const nhReloj = () => { const d = Rituales.e.dorada; return d.reloj ? clamp((Date.now() - d.reloj) / (d.min * 6e4), 0, 1) : null; };   // Hora Dorada en marcha: cuánto lleva, de 0 a 1
+  const nhPintar = () => { if (nh.pend) return; nh.pend = true; queueMicrotask(() => { nh.pend = false; nh.vivos.forEach((v) => v.pintar()); }); };
+  addEventListener('rituales', () => { [1, 3].forEach((i) => { if (nhMias()[i] && (i === 1 ? Rituales.e.dorada : Rituales.e.filtro).dias[nh.s.k] !== 'si') nhMia(i, 0); }); nhPintar(); });   // lo que se borró en Salud deja de ser del inicio
+  setInterval(() => { if (Rituales.e.dorada.reloj && !document.hidden) nhPintar(); }, 15000);   // mientras corre la Hora Dorada, su barra avanza
+  addEventListener('storage', (e) => { if (e.key === null || e.key === NH_REC || (e.key || '').startsWith('nessera.resumen.')) { nhLeer(); nhPintar(); } });
 
-  /* ================== AXIOMA: filtros, calendario, rango de días ================== */
+  /* dato: clave, nombre, dónde vive (pestaña de Nessera y recuadro), valor y leyenda */
+  const NH_D = [
+    ['sueno', 'Sueño medio', 0, 'm4', () => nh.s.sueno || '—', () => (nh.s.sueno ? '<b>Promedio</b> de la semana' : '<b>Sin noches</b> anotadas')],
+    ['entreno', 'Entrenos', 0, 'm1', () => (nh.s.meta ? `${nhEnt()} de ${nh.s.meta}` : `${nhEnt()}`), () => { const f = nh.s.meta - nhEnt(); return !nh.s.meta ? '<b>Días</b> de esta semana' : f > 0 ? `<b>${f === 1 ? 'Falta 1' : `Faltan ${f}`}</b> esta semana` : '<b>Semana</b> cumplida'; }],
+    ['pasos', 'Pasos', 0, 'pas', () => (nh.s.pasos ? NF.format(nh.s.pasos) : '—'), () => (nh.s.pasos ? `<b>${Math.floor(nh.s.pasos / nh.s.metaP * 100)} %</b> de tus ${NF.format(nh.s.metaP)}` : '<b>Sin pasos</b> todavía')],
+    ['pulso', 'Pulso', 0, 'm3', () => nh.s.bpm || '—', () => (nh.s.bpm ? `<b>Por minuto</b>, a las ${nh.s.bpmH}` : '<b>Sin medir</b> hoy')],
+    ['kcal', 'Calorías', 0, 'm7', () => (nh.s.kcal ? NF.format(nh.s.kcal) : '—'), () => { const d = nh.s.metaK - nh.s.kcal; return !nh.s.kcal ? '<b>Sin comidas</b> anotadas' : d >= 0 ? `<b>Quedan ${NF.format(d)}</b> de hoy` : `<b>${NF.format(-d)}</b> sobre tu meta`; }],
+    ['libre', 'Libre', 1, '', () => plata(nh.f.libre), () => `<b>${NH_MES[+nh.f.mes.slice(5) - 1]}</b>, tras lo fijo`],
+  ];
+  const NH_P = [['Entreno', 'Entreno de hoy', 8, 'por entrenar'], ['Dorada', 'Hora Dorada de hoy', 4, 'por Hora Dorada'], ['Noche', 'Preparar mañana', 3, 'por la noche lista'], ['Filtro', 'Filtro de 48 horas de hoy', 4, 'por el filtro']];
+  const NH_FL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.500 7.500M9.500 7h7.500v7.500"/></svg>';
+  const NH_DES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5L4.500 9l4 4M5 9h9a5 5 0 0 1 0 10H9"/></svg>';
+  P.inicio = () => `
+    <section class="nh cas" style="--i:5" aria-label="Nessera hoy">
+      <canvas aria-hidden="true"></canvas>
+      <header class="nh-c"><button data-nh="ir" aria-label="Abrir Nessera">Nessera hoy ${NH_FL}</button><small>ejemplo</small></header>
+      <div class="nh-cu"><div class="nh-f"><p class="nh-cap"></p></div>
+        <ul class="nh-d">${NH_D.map(([k, n]) => `<li><button data-nh="${k}"><span>${n}</span><b></b></button></li>`).join('')}</ul></div>
+      <div class="nh-p" role="group" aria-label="Lo que carga tu día">${NH_P.map(([c, , s], i) => `<button data-i="${i}">${c}<i>${Array.from({ length: s }, (_, k) => `<u style="--k:${k}"></u>`).join('')}</i></button>`).join('')}</div>
+      <p class="nh-voz" aria-live="polite"></p>
+    </section>`;
+
+  /* ---------- las figuras: cada una pinta su silueta en w × h y dice hasta dónde va encendida (x e y de 0 a 1 dentro de la figura) ---------- */
+  const NH_ZAPA = 'M8 22C10 12 20 10 26 18C34 30 52 30 60 20L74 4C80 0 88 4 90 12C96 38 116 58 142 66C170 72 194 78 196 104L6 104C2 78 12 52 8 22ZM4 114L199 114C200 128 188 136 168 134C150 132 140 138 122 138L20 138C8 138 3 128 4 114Z', NH_CORDON = [[78, 62, 104, 34], [95, 76, 121, 50], [114, 86, 139, 62]];
+  const NH_LL = 'M2 -50C10 -30 34 -18 34 12C34 36 18 50 0 50C-18 50 -34 36 -34 14C-34 0 -26 -8 -20 -20C-16 -12 -12 -8 -7 -7C-10 -22 -8 -38 2 -50Z', NH_LL2 = 'M2 6C6 16 14 20 14 31C14 41 8 45 0 45C-8 45 -14 40 -14 31C-14 22 -4 18 2 6Z';
+  const quita = (g, f) => { g.globalCompositeOperation = 'destination-out'; f(); g.globalCompositeOperation = 'source-over'; };
+  const disco = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); };
+  const NH_PESO = ['...##...', '...##...', '.######.', '########', '##....##', '##......', '#######.', '.#######', '......##', '##....##', '########', '.######.', '...##...', '...##...'];
+  const NH_FIG = {
+    carga: {
+      col: ['#3aa552', '#8be59a'], limpia: 1, on: (x, y, v) => v > 0 && 1 - y <= v / 100 + .001,
+      /* cada cifra se mide por su contorno real y se centra sobre la rejilla de puntos: así sale simétrica */
+      pinta(g, w, h, p, v) {
+        const L = [...String(v)]; g.font = '700 100px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif'; g.textBaseline = 'alphabetic';
+        const M = L.map((c) => { const m = g.measureText(c); return { i: m.actualBoundingBoxLeft, d: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, b: m.actualBoundingBoxDescent }; });
+        const an = M.map((m) => m.i + m.d), W = an.reduce((s, q) => s + q, 0) + 9 * (L.length - 1), alto = Math.max(...M.map((m) => m.a + m.b)), k = Math.min(w / Math.max(W, 124), h / alto), sy = Math.min(h / alto, k * 1.5), cy = Math.round(h / p) * p / 2; let x = (w - W * k) / 2;
+        L.forEach((c, i) => { const m = M[i], cx = Math.round((x + an[i] * k / 2) / (p / 2)) * p / 2; x += (an[i] + 9) * k; g.save(); g.translate(cx, cy); g.scale(k, sy); g.fillText(c, (m.i - m.d) / 2, (m.a - m.b) / 2); if (c === '0' || c === '8') { g.scale(-1, 1); g.fillText(c, (m.i - m.d) / 2, (m.a - m.b) / 2); } g.restore(); });   // el 0 y el 8 se calcan en espejo: salen parejos
+      },
+    },
+    sueno: { col: ['#8f7be8', '#cfc3ff'], on: () => !!nh.s.sueno, pinta(g, w, h, p) { const r = Math.min(w, h) * .47, x = w * .46, y = h * .5; disco(g, x, y, r); g.fill(); quita(g, () => { disco(g, x + r * .52, y - r * .3, r * .86); g.fill(); }); [[.56, -.5, 2], [.9, -.02, 1], [.4, .04, 1]].forEach(([a, b, n]) => { const i = Math.floor((x + r * a) / p), j = Math.floor((y + r * b) / p); g.fillRect((i - n) * p, j * p, (2 * n + 1) * p, p); g.fillRect(i * p, (j - n) * p, p, (2 * n + 1) * p); }); } },
+    /* la pesa lleva un disco por entreno de la semana */
+    entreno: { col: ['#3aa552', '#8be59a'], on: (x) => { const n = clamp(Math.max(nh.s.meta, nhEnt()), 2, 7), e = nhEnt(); return e > 0 && (e >= n || x < e / n * .74 + (e > Math.ceil(n / 2) ? .24 : 0)); }, pinta(g, w, h) { const n = clamp(Math.max(nh.s.meta, nhEnt()), 2, 7), iz = Math.ceil(n / 2), y = h * .5, al = Math.min(h, w * .86), q = w * .74 / n; for (let i = 0; i < n; i++) { const der = i >= iz, j = der ? n - 1 - i : i, a = al * (.27 + .2 * j / Math.max(1, iz - 1)); g.beginPath(); g.roundRect(q * i + (der ? w * .24 : 0) + w * .01, y - a, q * .78, a * 2, q * .24); g.fill(); } g.fillRect(0, y - 5, w, 10); } },
+    pasos: { col: ['#d98a3a', '#ffd79a'], on: (x) => x < nh.s.pasos / nh.s.metaP, limpia: 1, pinta(g, w, h) { const k = Math.min(w / 204, h / 142); g.save(); g.translate((w - 204 * k) / 2, (h - 142 * k) / 2); g.scale(k, k); g.fill(new Path2D(NH_ZAPA)); quita(g, () => { g.lineWidth = 5.4; NH_CORDON.forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }); }); g.restore(); } },
+    pulso: { col: ['#e0607a', '#ffb9c8'], on: () => !!nh.s.bpm, late: () => nh.s.bpm, limpia: 1, pinta(g, w, h, p) { const s = Math.min(w * .44, h * .46), x = Math.round(w * .5 / p) * p, y = h * .48; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 2 * Math.PI; g.lineTo(x + 16 * Math.sin(a) ** 3 / 17 * s, y - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17 * s); } g.fill(); } },
+    kcal: { col: ['#ff7a1a', '#ffd27a'], on: (x, y) => nh.s.kcal > 0 && 1 - y <= nh.s.kcal / nh.s.metaK, limpia: 1, pinta(g, w, h) { const k = Math.min(h * .0098, w * .0108); g.save(); g.translate(w * .5, h * .5); g.scale(k, k); g.fill(new Path2D(NH_LL)); quita(g, () => g.fill(new Path2D(NH_LL2))); g.restore(); } },
+    /* el signo $ va dibujado punto por punto (la letra de la tipografía salía rota a este tamaño) */
+    libre: { col: ['#5fb0b7', '#d3f2f4'], on: () => nh.f.libre > 0, pinta(g, w, h, p) {
+      const n = Math.floor(Math.min(w, h) * .47 / p), cx = Math.round(w / p / 2) * p, cy = Math.round(h / p / 2) * p, G = n > 16; disco(g, cx, cy, n * p); g.fill();
+      const f = G ? [0, 0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], c = G ? [0, 1, 2, 3, 3, 4, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+      quita(g, () => { g.lineWidth = p * 1.5; disco(g, cx, cy, n * p * .83); g.stroke(); f.forEach((a, j) => c.forEach((b, i) => { if (NH_PESO[a][b] === '#') g.fillRect(cx + (i - c.length / 2) * p, cy + (j - f.length / 2) * p, p, p); })); });
+    } },
+  };
+  const tinte = (c) => (window.Paletas ? window.Paletas.color(c) : c);   // el color elegido para toda la app
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), NH_GRIS = [106, 109, 122], NH_CERO = [122, 125, 138];
+
+  /* ---------- el enjambre: 1.300 puntos con resortes sin rebote a 240 pasos por segundo. Usa el reloj común y se detiene cuando nada se mueve ---------- */
+  class Enjambre {
+    constructor(el) {
+      this.el = el; this.cv = el.querySelector('canvas'); this.f = el.querySelector('.nh-f'); this.g = this.cv.getContext('2d'); this.P = []; this.t = this.ult = 0; this.raton = null; this.fig = 'carga'; this.pct = null;
+      R.observar(this.cv); new ResizeObserver(() => { this.medir(); this.formar({ ya: this.P.length > 0 }); }).observe(el);
+      const mueve = (e) => { const r = this.cv.getBoundingClientRect(), z = this.w / r.width; this.raton = [(e.clientX - r.left) * z, (e.clientY - r.top) * z]; R.despertar(); }, sale = () => { this.raton = null; this.fuera = true; R.despertar(); };
+      this.f.addEventListener('pointerdown', mueve); this.f.addEventListener('pointermove', mueve); ['pointerleave', 'pointerup', 'pointercancel'].forEach((q) => this.f.addEventListener(q, (e) => { if (q !== 'pointerup' || e.pointerType !== 'mouse') sale(); }));
+      R.tarea({ activa: () => this.w > 0 && this.pct !== null && (this.mueve || this.raton || this.fuera || this.late > 0) && this.cv.offsetParent !== null && this.cv._vis !== false, paso: (t) => this.paso(t) });
+    }
+    medir() { const c = this.cv; this.w = c.clientWidth; this.h = c.clientHeight; if (!this.w) return; const px = this.px = Math.max(.5, (window.devicePixelRatio || 1) * c.getBoundingClientRect().width / this.w), r = this.r = Math.min(3, px * Math.ceil(1.5 / px)); c.width = Math.round(this.w * r); c.height = Math.round(this.h * r); this.c = { x: this.f.offsetLeft, y: this.f.offsetTop, w: this.f.offsetWidth, h: this.f.lastElementChild.offsetTop - 5 }; }
+    poner(pct, desde) { if (pct === this.pct) return; const sube = this.pct !== null && pct > this.pct; this.pct = pct; if (this.fig === 'carga') this.formar({ desde: sube ? desde : null, orden: 1 }); }
+    /* lo que se ve ahora, para llevarlo volando al botón; y al abrir desde el botón, los puntos salen juntos desde abajo */
+    foto() { return this.w ? this.P.filter((o) => o.sal <= 0 && this.dentro(o.x, o.y)).map((o) => ({ x: o.x, y: o.y, c: [...o.c], r: o.r })) : []; }
+    nace() { if (reducir() || !this.w) return; const { x, y, w, h } = this.c; this.P.forEach((o, i) => { o.x = x + w / 2 + (azar(i, 11) - .5) * w * .5; o.y = y + h - azar(i, 12) * 10; o.vx = o.vy = o.e = 0; o.via = null; o.sal = azar(i, 13) * .14; }); this.mueve = true; R.despertar(); }
+    mostrar(k) { const q = k || 'carga'; if (q !== this.fig) { this.fig = q; this.formar({ vuela: true }); } }
+    puntos() {
+      const F = NH_FIG[this.fig], { x: X, y: Y, w: W, h: H } = this.c, p = Math.round(clamp(W / 44, 3.6, 4.4) * this.px) / this.px, c = document.createElement('canvas'); c.width = Math.ceil(W); c.height = Math.ceil(H); const g = c.getContext('2d', { willReadFrequently: true }); F.pinta(g, W, H, p, this.pct);
+      const im = g.getImageData(0, 0, c.width, c.height).data; let L = [], x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
+      for (let j = 0; (j + .5) * p < H; j++) for (let i = 0; (i + .5) * p < W; i++) { const x = (i + .5) * p, y = (j + .5) * p; if (im[((y | 0) * c.width + (x | 0)) * 4 + 3] > 120) { L.push([x, y]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+      if (F.limpia) for (let k = 0; k < 2; k++) { const id = (x, y) => Math.round(x / p) * 1000 + Math.round(y / p), S = new Set(L.map((q) => id(...q))); L = L.filter(([x, y]) => S.has(id(x + p, y)) + S.has(id(x - p, y)) + S.has(id(x, y + p)) + S.has(id(x, y - p)) > 1); }   // un punto suelto en el borde parece un error
+      const a = rgb(tinte(F.col[0])), b = rgb(tinte(F.col[1])), cero = this.fig === 'carga' && !this.pct;
+      return L.map(([x, y]) => { const u = (x - x0) / (x1 - x0 || 1), v = (y - y0) / (y1 - y0 || 1), on = F.on(u, v, this.pct), t = clamp(1 - v + (azar(x, y) - .5) * .35, 0, 1); return { x: x + X, y: y + Y, v, on, c: on ? a.map((q, i) => q + (b[i] - q) * t) : cero ? NH_CERO : NH_GRIS, r: p * (on ? .4 : .3) }; });
+    }
+    formar({ ya, vuela, desde, orden } = {}) {
+      if (!this.w || this.pct === null) return; const L = this.puntos(), N = 1300, q0 = reducir(); if (!L.length) return; this.carril = 0;
+      this.cx = L.reduce((s, q) => s + q.x, 0) / L.length; this.cy = L.reduce((s, q) => s + q.y, 0) / L.length; this.late = !q0 && NH_FIG[this.fig].late && NH_FIG[this.fig].late() ? 12 : 0; this.t = 0;
+      if (!this.P.length) this.P = Array.from({ length: N }, (_, i) => ({ x: this.c.x + this.c.w * azar(i, 1), y: this.c.y + this.c.h * azar(i, 2), vx: 0, vy: 0, c: [...NH_GRIS], r: 0, w: 9 + 7 * azar(i, 3), e: 0, sal: 0, dc: 0 }));
+      const mez = L.map((q, i) => [q, azar(i, L.length)]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), luz = desde ? mez.filter((q) => q.on) : [], chispa = rgb(tinte('#96eca6'));
+      /* cuando cambia de figura vuelan mezclados; si solo cambia la carga, cada punto busca el lugar libre más cercano */
+      const libre = vuela || ya ? null : mez.slice();
+      this.P.forEach((o, i) => {
+        let q = mez[i % mez.length]; if (libre && i < mez.length) { let m = 1e9, k = 0; for (let j = 0; j < libre.length; j++) { const d = (libre[j].x - o.x) ** 2 + (libre[j].y - o.y) ** 2; if (d < m) { m = d; k = j; } } q = libre[k]; libre[k] = libre[libre.length - 1]; libre.pop(); }
+        const era = o.m && o.m.on; o.m = q; o.sal = 0; o.via = null; o.e = vuela && !q0 ? azar(i, 5) * .13 : 0;
+        o.dc = orden && !q0 && !!era !== q.on ? (q.on ? (desde ? .5 : 0) + (1 - q.v) * .42 : q.v * .3) : 0;   // se enciende de abajo hacia arriba y se apaga al revés
+        if (ya) { o.x = q.x; o.y = q.y; o.vx = o.vy = 0; o.c = [...q.c]; o.r = q.r; }
+        else if (vuela && !q0) { const dx = o.x - this.cx, dy = o.y - this.cy, d = Math.hypot(dx, dy) + 8, s = 70 + 130 * azar(i, 6); o.vx = (-dy * .8 + dx * .4) / d * s; o.vy = (dx * .8 + dy * .4) / d * s; }   // se asigna, no se suma: recorrer la lista rápido no los dispara
+        /* al marcar un hábito, los puntos que sobran salen sobre su nombre, corren por la línea divisoria y suben al número: nunca pasan por encima de un texto */
+        if (luz.length && !q0 && i >= mez.length && i < mez.length + 150) { o.m = luz[i % luz.length]; o.x = desde.x + (azar(i, 7) - .5) * desde.w; o.y = desde.y; o.vx = o.vy = 0; o.via = { x: clamp(o.m.x + (azar(i, 8) - .5) * 30, this.c.x, this.c.x + this.c.w), y: desde.y + (azar(i, 9) - .5) * 3 }; o.c = [...chispa]; o.r = .4; o.w = 13 + 3 * azar(i, 3); o.sal = .15 + azar(i, 10) * .16; o.dc = 0; this.carril = 1.6; this.linea = desde.y; }
+      });
+      this.mueve = true; R.despertar();
+    }
+    get cruza() { return this.carril > 0 && this.P.some((o) => o.y > this.c.y + this.c.h + 1); }   // todavía hay puntos subiendo por donde va la leyenda
+    /* los puntos solo se ven en su zona; mientras cargan, también en la línea por donde llegan */
+    dentro(px, py) { const { x, y, w, h } = this.c, b = y + h; return (px < x + w + 6 && py > y - 5 && py < (this.carril > 0 ? this.linea + 4 : b + 1)) || (this.carril > 0 && Math.abs(py - this.linea) < 5); }
+    paso(t) {
+      const dt = this.ult && t - this.ult < 120 ? Math.min(.05, (t - this.ult) / 1000) : 1 / 120; this.ult = t; this.t += dt; if (!this.P.length) return;
+      const q = reducir(), n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, kc = q ? 1 : 1 - Math.exp(-dt * 9), R0 = this.raton, late = this.late > 0, { g, r } = this; let mov = false, esc = 1;
+      if (late) { this.late -= dt; const b = this.t * NH_FIG.pulso.late() / 60 % 1; esc = 1 + .105 * Math.exp(-(((b - .1) / .055) ** 2)) + .055 * Math.exp(-(((b - .3) / .06) ** 2)); if (this.late <= 0) { esc = 1; mov = true; } }
+      g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, this.w, this.h); if (this.carril > 0) this.carril -= dt;
+      for (const o of this.P) {
+        if (o.sal > 0) { o.sal -= dt; mov = true; continue; }
+        if (o.e > 0) o.e -= dt; const m = o.m; let x = m.x, y = m.y; if (o.via) { if (Math.abs(o.x - o.via.x) < 10) o.via = null; else { x = o.via.x; y = o.via.y; mov = true; } } if (esc !== 1) { x = this.cx + (x - this.cx) * esc; y = this.cy + (y - this.cy) * esc; }
+        if (R0) { const dx = x - R0[0], dy = y - R0[1], d = Math.hypot(dx, dy) || 1; if (d < 30) { const s = (1 - d / 30) ** 2 * 17; x += dx / d * s; y += dy / d * s; } }
+        if (q) { o.x = x; o.y = y; o.vx = o.vy = 0; } else { const w = late ? o.w * 2.4 : o.via ? 26 : o.w, s = o.e > 0 ? 0 : w * w, a = 2 * w * (s ? 1 : .3); for (let i = 0; i < n; i++) { o.vx += (s * (x - o.x) - a * o.vx) * h; o.vy += (s * (y - o.y) - a * o.vy) * h; o.x += o.vx * h; o.y += o.vy * h; } }
+        if (o.dc > 0 && !q) { o.dc -= dt; mov = true; } else { for (let i = 0; i < 3; i++) o.c[i] += (m.c[i] - o.c[i]) * kc; o.r += (m.r - o.r) * kc; }
+        if (Math.abs(x - o.x) + Math.abs(y - o.y) > .05 || Math.abs(m.r - o.r) > .01 || Math.abs(m.c[0] - o.c[0]) > 1) mov = true;
+        if (!this.dentro(o.x, o.y)) continue;
+        g.fillStyle = `rgb(${o.c[0] | 0},${o.c[1] | 0},${o.c[2] | 0})`; g.beginPath(); g.arc(o.x, o.y, Math.max(.2, o.r), 0, 6.2832); g.fill();
+      }
+      this.mueve = mov; this.fuera = false;
+    }
+  }
+
+  /* ---------- la tarjeta ---------- */
+  /* cambia un número haciendo rodar solo las cifras distintas */
+  function rueda(x, t) {
+    const a = x.textContent; if (a === t) return; clearTimeout(x._t); if (!x._v || a.length !== t.length || reducir()) { x._v = 1; x.textContent = t; return; }
+    x.innerHTML = [...t].map((c, i) => (c === a[i] ? c : `<i><s>${a[i]}</s><em>${c}</em></i>`)).join(''); x._t = setTimeout(() => { x.textContent = t; }, 420);
+  }
+  /* ---------- en la conversación, la tarjeta se guarda en un botón al lado del calendario (25-dic). El botón
+     muestra la carga del día en puntos: cada cifra mide 3 × 5 y se enciende de abajo hacia arriba, igual que el número grande ---------- */
+  const NH_MINI = ['75557', '11111', '71747', '71717', '55711', '74717', '74757', '71111', '75757', '75717'], NH_PM = 3.4;
+  function nhMini(pct) {
+    const L = []; let x = 0;
+    [...String(pct)].forEach((c) => { const w = c === '1' ? 1 : 3; [...NH_MINI[c]].forEach((f, j) => { for (let i = 0; i < w; i++) if (+f >> (w - 1 - i) & 1) L.push({ x: (x + i + .5) * NH_PM, y: (j + .5) * NH_PM, on: pct > 0 && 1 - (j + .5) / 5 <= pct / 100 }); }); x += w + 1; });
+    return { w: (x - 1) * NH_PM, h: 5 * NH_PM, L };
+  }
+  function nhBoton(bo, pct) {
+    if (!bo || bo._pct === pct) return; bo._pct = pct; const m = nhMini(pct);
+    bo.innerHTML = `<svg viewBox="0 0 ${m.w.toFixed(1)} ${m.h}" width="${m.w.toFixed(1)}" height="${m.h}" aria-hidden="true">${m.L.map((q) => `<circle${q.on ? ' class="on"' : ''} cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="1.35"/>`).join('')}</svg>`;
+    bo.setAttribute('aria-label', `Nessera hoy: carga del día, ${pct} de 100`); bo.title = `Nessera hoy · ${pct} de 100`;
+  }
+  R.nesseraAbre = (caja) => { const el = caja.querySelector('.nh'); if (el) el._en.nace(); };
+  R.nesseraFase = (marco, f, cambia, vuela) => {
+    const el = marco.querySelector('.nh'), caja = marco.querySelector(':scope > .flota-nh'), bo = marco.querySelector('.bo-nh'); if (!el || !caja || !bo) { cambia(); return; }
+    const r = vuela && f === 'curso' && marco.dataset.fase === 'inicio' && !reducir() && el.offsetParent ? el.getBoundingClientRect() : null, pts = r && el._en ? el._en.foto() : null, copia = pts && el.cloneNode(true);
+    cambia();
+    if (f === 'curso') { if (!caja.contains(el)) caja.append(el); } else if (caja.contains(el)) marco.querySelector('.tarjetas').prepend(el);
+    if (copia) nhVuela(marco, el, copia, r, pts, bo);
+  };
+  /* la tarjeta se encoge hasta el botón con sus puntos adentro: el fondo la acompaña, así ningún punto pasa sobre los mensajes */
+  function nhVuela(marco, el, copia, r0, pts, bo) {
+    const m = marco.getBoundingClientRect(), z = m.width / (marco.offsetWidth || 1) || 1, caja = (r) => ({ x: (r.left - m.left) / z - marco.clientLeft, y: (r.top - m.top) / z - marco.clientTop, w: r.width / z, h: r.height / z });
+    const A = caja(r0), B = caja(bo.getBoundingClientRect()), svg = bo.firstElementChild, I = caja(svg.getBoundingClientRect()), cc = [...svg.children], T = 600, MARGEN = 2;
+    if (!B.w || !pts.length) return;
+    const X = Math.min(A.x, B.x) - MARGEN, Y = Math.min(A.y, B.y) - MARGEN, W = Math.max(A.x + A.w, B.x + B.w) + MARGEN - X, H = Math.max(A.y + A.h, B.y + B.h) + MARGEN - Y, d = Math.min(2, window.devicePixelRatio || 1);
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), color = (c) => { const s = getComputedStyle(c); return [(s.fill.match(/[\d.]+/g) || [120, 120, 130]).slice(0, 3).map(Number), +s.fillOpacity]; };
+    cv.className = 'nh-vuela'; cv.setAttribute('aria-hidden', 'true'); cv.width = Math.round(W * d); cv.height = Math.round(H * d); Object.assign(cv.style, { left: `${X}px`, top: `${Y}px`, width: `${W}px`, height: `${H}px` });
+    copia.querySelector('canvas').remove(); copia.className = 'nh nh-copia'; copia.setAttribute('aria-hidden', 'true'); copia.inert = true; Object.assign(copia.style, { left: `${A.x}px`, top: `${A.y}px`, width: `${A.w}px`, height: `${A.h}px` });
+    const fondo = getComputedStyle(el).backgroundColor, rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16, tc = cc.map(color);
+    /* cada punto va a la casilla que le toca por su lugar en el número: el grande se encoge hasta el chico sin desarmarse. Uno por casilla se queda y los demás se funden al llegar */
+    const lim = (k) => [Math.min(...pts.map((q) => q[k])), Math.max(...pts.map((q) => q[k]))], [x0, x1] = lim('x'), [y0, y1] = lim('y'), VB = svg.viewBox.baseVal, celda = cc.map((c) => [+c.getAttribute('cx') / VB.width, +c.getAttribute('cy') / VB.height]), dueno = celda.map(() => [9, -1]);
+    const va = pts.map((q, i) => { const u = (q.x - x0) / (x1 - x0 || 1), v = (q.y - y0) / (y1 - y0 || 1); let m = 9, k = 0; celda.forEach((c, j) => { const D = Math.hypot((c[0] - u) * VB.width / VB.height, c[1] - v); if (D < m) { m = D; k = j; } if (D < dueno[j][0]) dueno[j] = [D, i]; }); return k; });
+    dueno.forEach(([, i], k) => { va[i] = k; }); const queda = new Set(dueno.map((q) => q[1]));
+    const L = pts.map((q, i) => { const k = va[i], t = tc[k]; return { a: q.x / A.w, b: q.y / A.h, u: (celda[k][0] * I.w + I.x - B.x) / B.w, v: (celda[k][1] * I.h + I.y - B.y) / B.h, c: q.c, t: t[0], op: t[1], r: q.r, R: queda.has(i) ? 1.35 : 0, e: azar(i, 22) * .08 }; });
+    const s3 = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), en = (k, a, b) => clamp((k - a) / (b - a), 0, 1), mix = (a, b, k) => a + (b - a) * k;
+    marco.append(cv, copia); bo.classList.add('llega'); copia.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out', fill: 'forwards' });
+    let t0 = 0, fin = false; const acaba = () => { if (fin) return; fin = true; cv.remove(); copia.remove(); bo.classList.remove('llega'); };
+    const paso = (t) => {
+      if (fin) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / T), e = s3(k), x = mix(A.x, B.x, e) - X, y = mix(A.y, B.y, e) - Y, w = mix(A.w, B.w, e), h = mix(A.h, B.h, e);
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      g.globalAlpha = 1 - en(k, .74, 1); g.fillStyle = fondo; g.beginPath(); g.roundRect(x, y, w, h, Math.min(mix(rad, 11, e), h / 2)); g.fill();
+      for (const o of L) {
+        const q = s3(en(k, o.e, .92 + o.e)), rr = mix(o.r, o.R, en(q, .15, 1)) * (o.R ? 1 : 1 - en(q, .8, 1)); if (rr < .12) continue; const f = en(q, .5, 1);
+        g.globalAlpha = mix(1, o.op, f); g.fillStyle = `rgb(${mix(o.c[0], o.t[0], f) | 0},${mix(o.c[1], o.t[1], f) | 0},${mix(o.c[2], o.t[2], f) | 0})`; g.beginPath(); g.arc(x + mix(o.a, o.u, q) * w, y + mix(o.b, o.v, q) * h, rr, 0, 6.2832); g.fill();
+      }
+      if (k < 1) requestAnimationFrame(paso); else acaba();
+    };
+    requestAnimationFrame(paso); setTimeout(acaba, T + 400);
+  }
+  R.nesseraHoy = (el, api) => {
+    const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)], en = new Enjambre(el), cap = $('.nh-cap'), voz = $('.nh-voz'), datos = $$('.nh-d button'), pil = $$('.nh-p button'), raya = $('.nh-p'), marco = el.closest('.marco'), bo = marco && marco.querySelector('.bo-nh'); el._en = en;
+    let sel = null, pasa = -1, aviso = '', vuelta = null, tAviso = 0, vuelve = 0, entra = 0, desde = null, dedo = false; const dato = (k) => NH_D.find((d) => d[0] === k), RACHA = ['', '', 0, 'fj'];
+    const abre = (d) => { const m = el.closest('.marco') || document; api.ir('nessera', d ? d[2] : 0, d ? d[3] : ''); elegir(null); setTimeout(() => { const f = m.querySelector('.salud-if:not(.dormida)'); if (f) f.focus({ preventScroll: true }); }, 60); };
+    const nombre = (q) => q.n.replace(/[<&]/g, '');
+    const dicePil = (i) => {
+      const s = nh.s, e = Rituales.e, L = nhItems(), n = nhListos(), q = L.find((x) => !(e.friccion.noches[s.k] || []).includes(x.id)), r = nhReloj(), f = e.filtro.dias[s.k];
+      if (i === 0) return dedo && nhTr() === 'si' && s.extra ? '<b>Extra</b>: comida y pasos' : nhTr() === 'si' ? `<b>${(!nh.rec && s.hechos) || s.min} min</b> hechos hoy` : e.brasa.dias[s.k] ? '<b>Brasa</b> de 2 minutos' : s.descanso ? '<b>Descanso</b> programado' : `<b>Te tocan</b> ${s.min} min`;
+      if (i === 1) return r !== null ? `<b>En curso</b>, faltan ${Math.ceil((1 - r) * e.dorada.min)} min` : e.dorada.dias[s.k] === 'no' ? '<b>Hoy no</b> se cumplió' : `<b>${e.dorada.min} min</b> sin redes`;
+      if (i === 2) return !q ? '<b>Todo listo</b> para mañana' : q.n.length < 17 ? `Sigue <b>${nombre(q)}</b>` : `<b>${n} de ${L.length}</b> para mañana`;
+      return f === 'no' ? '<b>Hoy</b> rompiste una pausa' : '<b>48 h</b> antes de comprar';
+    };
+    function leyenda() {
+      const d = dato(sel), c = nhCarga(), t = aviso ? `<span>${aviso}</span>${vuelta ? `<button data-nh="deshacer" aria-label="Deshacer">${NH_DES}</button>` : ''}` : d ? `<button data-nh="ver"><span>${d[5]()}</span>${NH_FL}</button>` : `<span>${pasa >= 0 ? dicePil(pasa) : `<b>Carga de hoy</b> · ${c.n ? `${c.n} de 4` : 'marca uno'}`}</span>`;
+      if (cap._t === t) return; const primera = !cap._t; cap._t = t; cap.innerHTML = t; if (!primera && !reducir() && !cap.classList.contains('ido')) cap.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    const dice = (p) => { const t = `${aviso ? `${aviso.replace(/<[^>]+>/g, '')}. ` : ''}Carga del día: ${p} de 100`; if (voz.textContent !== t) voz.textContent = t; };
+    const calla = () => { clearTimeout(tAviso); aviso = ''; vuelta = null; cap.classList.remove('ido'); };
+    /* el aviso sale cuando los puntos ya subieron; con el dedo, después explica el hábito (con el mouse eso se ve al pasar) */
+    function avisa(t, des, i, sube) {
+      calla(); aviso = t; vuelta = des; dice(nhCarga().pct);
+      const sale = () => { cap.classList.remove('ido'); leyenda(); tAviso = setTimeout(() => { calla(); if (dedo && i >= 0) { pasa = i; tAviso = setTimeout(() => { pasa = -1; leyenda(); }, 3400); } leyenda(); }, des ? 4200 : 1800); };
+      if (sube && !reducir()) { const tope = performance.now() + 1900, espera = () => { if (en.cruza && performance.now() < tope) tAviso = setTimeout(espera, 40); else sale(); }; cap.classList.add('ido'); tAviso = setTimeout(espera, 560); } else sale();
+    }
+    function elegir(k) { clearTimeout(vuelve); clearTimeout(entra); if (k === sel) return; sel = k; if (k) { calla(); pasa = -1; } datos.forEach((b) => b.classList.toggle('on', b.dataset.nh === k)); en.mostrar(k); leyenda(); }
+    const suelta = () => { clearTimeout(vuelve); clearTimeout(entra); vuelve = setTimeout(() => elegir(null), 340); };
+    function pintar() {
+      const c = nhCarga(), r = nhReloj(), f = [+c.pilares[0], c.pilares[1] ? 1 : (r || 0) * .94, nhListos() / nhItems().length, +c.pilares[3]];
+      datos.forEach((b, i) => { const [, n, , , v, l] = NH_D[i], t = String(v()); rueda(b.lastElementChild, t); b.setAttribute('aria-label', `${n}: ${t}. ${l().replace(/<[^>]+>/g, '')}. Abrir en ${NH_D[i][2] ? 'Finanzas' : 'Salud'}`); });
+      pil.forEach((b, i) => { b.setAttribute('aria-pressed', c.pilares[i] ? 'true' : f[i] > 0 ? 'mixed' : 'false'); b.setAttribute('aria-label', NH_P[i][1] + (i === 2 ? `: ${nhListos()} de ${nhItems().length}` : '')); [...b.lastElementChild.children].forEach((u, k, L) => u.classList.toggle('on', (k + .5) / L.length < f[i])); });
+      dice(c.pct); nhBoton(bo, c.pct);
+      if (en.fig === 'carga') en.poner(c.pct, desde); else { en.pct = c.pct; en.formar(); } desde = null; leyenda();
+    }
+    datos.forEach((b) => {
+      const k = b.dataset.nh; b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(vuelve); clearTimeout(entra); entra = setTimeout(() => elegir(k), 85); } }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') suelta(); });   // 85 ms: cruzar la lista no cambia seis figuras
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) elegir(k); }); b.addEventListener('blur', (e) => { if (!cap.contains(e.relatedTarget)) suelta(); });
+      b.addEventListener('click', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') elegir(sel === k ? null : k); else abre(dato(k)); });   // con el dedo, primero muestra la figura; se abre desde la leyenda
+    });
+    en.f.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && sel) clearTimeout(vuelve); }); en.f.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && sel) suelta(); });   // el mouse alcanza a llegar a la figura y a su flecha
+    pil.forEach((b, i) => {
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pasa = i; calla(); leyenda(); } }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && pasa === i) { pasa = -1; leyenda(); } });
+      b.addEventListener('click', (e) => {
+        dedo = e.pointerType === 'touch' || e.pointerType === 'pen'; if (dedo) pasa = -1;
+        const a = nhCarga(), n0 = nhListos(), z = b.lastElementChild; elegir(null); calla(); let x = z.offsetWidth / 2; for (let q = z; q && q !== el; q = q.offsetParent) x += q.offsetLeft; desde = { x, y: raya.offsetTop, w: z.offsetWidth };
+        const des = nhMarcar(i); if (!des) { desde = null; abre(i ? RACHA : dato('entreno')); return; }
+        const c = nhCarga(), d = c.pct - a.pct, n = nhListos(), L = nhItems(), q = L.filter((o) => (Rituales.e.friccion.noches[nh.s.k] || []).includes(o.id)).pop();
+        avisa(c.n === 4 ? '<b>Día completo</b>, 4 de 4' : i === 2 && n > n0 && n < L.length ? (nombre(q).length < 16 ? `<b>${nombre(q)}</b> · ${n} de ${L.length}` : `<b>${n} de ${L.length}</b> para mañana`) : d > 0 ? `<b>+${d}</b> ${i || !nh.s.extra ? NH_P[i][3] : el.closest('.movil') ? `con ${nh.s.extra} de extra` : 'con comida y pasos'}` : d < 0 ? `<b>−${-d}</b>, sin marcar` : '<b>Sin marcar</b>',
+          () => { des(); avisa('<b>Deshecho</b>', null, -1); b.focus({ preventScroll: true }); }, i, d > 0);
+      });
+    });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-nh="ir"], [data-nh="ver"], [data-nh="deshacer"]'); if (!b) return; if (b.dataset.nh === 'deshacer') { if (vuelta) vuelta(); } else abre(b.dataset.nh === 'ver' ? dato(sel) : null); });
+    document.addEventListener('euclides-paleta', () => en.formar());
+    nh.vivos.push({ pintar }); if (nh.vivos.length === 1) { nhLeer(); Rituales.iniciar(nh.s.k); } pintar();
+  };
+  }
+  /* ================== AXIOMA: filtros (E-019), calendario (E-020), rango de días (E-021 y E-022) ================== */
   P.filtros = () => `<div class="filt" data-sel="">
       <span class="filt-t">Ramos</span><span class="filt-chips"></span>
       <div class="filt-w"><button class="filt-b" data-r6="filt-abre" aria-expanded="false">${ic('mas', 'i-s')}Filtro</button>
@@ -523,6 +789,7 @@
       } else if (reducir()) caja.hidden = true;
       else { caja.classList.remove('abre'); caja.classList.add('cierra'); setTimeout(() => { if (caja.classList.contains('cierra')) { caja.hidden = true; caja.classList.remove('cierra'); } }, 200); }
     }
+    else if (a === 'nh-abre') marco._nhPop(e);
     else if (a === 'nox-dia') {
       const n = w('.nox'), p = n.querySelector('.nox-prox');
       n.querySelectorAll('.nox-d').forEach(x => x.setAttribute('aria-pressed', String(x === b)));

@@ -142,7 +142,7 @@ function montarCuerpo() {
 /* cambiar de modo vacía las vistas del otro: en Dúo no queda ni en el código de la página una comida, un gramo o un peso */
 function ponerModo(m) {
   if (panel) cerrarPanel(true); if (M6.edita) M6.edita = false; S.modo = m; if (enDuo() && VER !== K_HOY) { VER = K_HOY; M1sem = lunes(K_HOY); } document.documentElement.dataset.modo = m;
-  Object.keys(enDuo() ? SUBS_I : SUBS_D).forEach((s) => { const v = $(`#cp-${s}`); v.innerHTML = ''; delete v.dataset.ok; }); W.nut = W.pasos = null; $('#barra .subs').innerHTML = '';
+  Object.keys(enDuo() ? SUBS_I : SUBS_D).forEach((s) => { const v = $(`#cp-${s}`); v.innerHTML = ''; delete v.dataset.ok; }); W.nut = null; if (typeof FJ !== 'undefined') { cerrarPrev(); FJ.w = null; } $('#barra .subs').innerHTML = '';
   guardar(); irSub(C()[enDuo() ? 'subD' : 'sub']); pintarBarra(); anunciar(enDuo() ? 'Modo Dúo: tus datos personales no se muestran' : 'Modo Individual');
 }
 function irSub(s, quieto) {
@@ -155,12 +155,14 @@ function irSub(s, quieto) {
 function pintarSubs() {
   const b = $('#barra .subs'), n = SUBS_D[SUB] ? noLeidos() : 0, L = subsDe(); if (!b) return; if (b.children.length !== Object.keys(L).length) b.innerHTML = Object.entries(L).map(([v, t]) => `<button role="tab" id="st-${v}" data-cp="sub" data-v="${v}" data-fk="st-${v}" aria-controls="cp-${v}">${t}</button>`).join('');
   $$('[role="tab"]', b).forEach((x) => { const si = x.dataset.v === SUB; x.setAttribute('aria-selected', String(si)); x.tabIndex = si ? 0 : -1; if (x.dataset.v === 'chat') x.innerHTML = `Chat${n ? ` <i class="cuenta" aria-label="${n} sin leer">${n}</i>` : ''}`; });
+  const s = $('[aria-selected="true"]', b); if (s && s.offsetWidth) { b.style.setProperty('--x', `${s.offsetLeft}px`); b.style.setProperty('--w', `${s.offsetWidth}px`); requestAnimationFrame(() => b.classList.add('lista')); }   // la pastilla se desliza a la sección abierta
 }
+addEventListener('resize', () => { if (PEST === 'cuerpo' && SUB) pintarSubs(); }); if (document.fonts) document.fonts.ready.then(() => { if (PEST === 'cuerpo' && SUB) pintarSubs(); });
 function pintarCuerpo(que) { if (PEST !== 'cuerpo' || !SUB) return; pintarSubs(); VISTAS[SUB].pintar(que); if (typeof pintarCampana === 'function') pintarCampana(); }
 /* nombres que ya usa el resto de Salud (check-in, fotos, teléfono): todos repintan Cuerpo */
 const pintarM1 = (q) => pintarCuerpo(q), pintarM6 = (q) => pintarCuerpo(q), pintarM7 = (q) => pintarCuerpo(q);
-/* llegar a una parte de Hoy desde otro lado */
-function verEnHoy(id, f) { if (PEST !== 'cuerpo') mostrarPestana('cuerpo'); if (enDuo()) ponerModo('individual'); if (SUB !== 'hoy') irSub('hoy'); if (minimizado(id)) { const d = restaurar(id); if (f) setTimeout(f, d + 60); return; } const m = $(`#${id}`); if (m) m.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' }); if (f) setTimeout(f, 60); }
+/* llegar a una parte de Cuerpo desde otro lado: Entrenamiento está en Rutinas y lo demás, en Hoy */
+function verEnHoy(id, f) { const s = id === 'm1' || id === 'rut' ? 'rutinas' : 'hoy'; if (PEST !== 'cuerpo') mostrarPestana('cuerpo'); if (enDuo()) ponerModo('individual'); if (SUB !== s) irSub(s); const m = $(`#${id}`); if (m) m.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' }); if (f) setTimeout(f, 60); }
 
 Object.assign(ACC, {
   sub: (b) => irSub(b.dataset.v),

@@ -2,6 +2,22 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
+<script>
+/* en pausa cuando la maqueta muestra otra pestaña: los cuadros pedidos se guardan y corren al volver */
+(function () {
+  var pedir = window.requestAnimationFrame.bind(window), soltar = window.cancelAnimationFrame.bind(window), quieto = false, cola = new Map(), n = 0;
+  window.requestAnimationFrame = function (f) {
+    if (quieto) { cola.set(--n, f); return n; }
+    var id = pedir(function (t) { if (quieto) cola.set(id, f); else f(t); }); return id;
+  };
+  window.cancelAnimationFrame = function (id) { cola.delete(id); soltar(id); };
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || e.data.salud !== 'dormir') return;
+    quieto = !!e.data.si;
+    if (!quieto) { var l = Array.from(cola.values()); cola.clear(); l.forEach(function (f) { pedir(f); }); }
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>Nessera · Finanzas</title>
@@ -1310,6 +1326,7 @@ html[data-tema="dia"] #f3.paper { box-shadow: none; }
 @media (min-width: 900px) and (max-width: 1340px) { .cr2 .cr-n, .cr-s { white-space: normal; } }
 @media (max-width: 899px) { #f3 .mv-c b { white-space: normal; } }
 </style>
+<script src="../paletas.js"></script>
 </head>
 <body>
 <main id="app">
@@ -1571,7 +1588,10 @@ let alGuardar = [];
 function guardar() {
   try { localStorage.setItem(LLAVE, JSON.stringify(S)); } catch (e) { ultimoError = e; if (typeof avisar === 'function') avisar('No pude guardar: el navegador no tiene espacio'); }
   alGuardar.forEach((f) => f());
+  resumir();
 }
+/* lo «Libre para ti» del mes, para «Nessera hoy» (inicio de Euclides) */
+function resumir() { try { localStorage.setItem('nessera.resumen.finanzas', JSON.stringify({ v: 1, mes: M_HOY, libre: Math.round(cascada(M_HOY).libre) })); } catch (e) { /* sin almacenamiento */ } }
 
 /* ---------- consultas ---------- */
 const banco = (id) => S.bancos.find((b) => b.id === id) || { id, n: '—', corto: '—', col: 'acero' };
@@ -3220,7 +3240,7 @@ $('#fab').innerHTML = `${ic('mas')}Gasto / Boleta`;
 Rituales.iniciar(K_HOY);
 montarBarra(); eraMovil = movil(); aplicarVista();
 document.documentElement.classList.add('primera');
-pintar(); pintarBarra(); pintar(['f3']);   // el recibo va al final: cuenta sus filas con el alto ya definitivo
+resumir(); pintar(); pintarBarra(); pintar(['f3']);   // el recibo va al final: cuenta sus filas con el alto ya definitivo
 setTimeout(() => document.documentElement.classList.remove('primera'), 1400);
 if (ro) ['rio', 'esc', 'f3'].forEach((id) => ro.observe(document.getElementById(id)));
 if (document.fonts) document.fonts.ready.then(() => pintar(['rio', 'esc', 'f3']));

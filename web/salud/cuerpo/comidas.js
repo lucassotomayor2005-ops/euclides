@@ -21,7 +21,7 @@ const DIC = { huevo: [78, 6, 1, 5], pollo: [165, 31, 0, 4], ave: [165, 31, 0, 4]
 function interpretar(txt) {
   const t = txt.trim(); if (!t) return null;
   const rp = S.rapidos.find((q) => sinTilde(q.n) === sinTilde(t)); if (rp) return { ...rp, e: false };
-  const tok = t.split(/\s+/), num = (s) => +s.replace(',', '.');
+  const tok = t.split(/\s+/), num = (s) => parseFloat(s.replace(',', '.'));
   const rk = tok.find((x) => /^\d+([.,]\d+)?$/.test(x) && num(x) >= 15 && !/^\d+([.,]\d+)?[pcg]$/i.test(x));
   const suf = (l) => { const x = tok.find((y) => new RegExp(`^\\d+([.,]\\d+)?${l}$`, 'i').test(y)); return x ? num(x) : null; };
   const p = suf('p'), c = suf('c'), g = suf('g');

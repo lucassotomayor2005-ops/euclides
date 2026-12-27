@@ -4,19 +4,20 @@
    ============================================================ */
 const htmlFuerza = () => `
     <section class="cp-s cp-fue" id="m1" aria-label="Entrenamiento">
-      <div class="cp-cab"><h2>Entrenamiento</h2><span class="nota fu-to"></span><span class="hueco"></span><button class="mini" data-cp="poster" data-fk="poster" aria-haspopup="dialog">Póster semanal</button></div>
+      <div class="cp-cab"><h2>Entrenamiento</h2><span class="nota fu-to"></span><span class="hueco"></span><button class="mini" data-acc="fotos" data-fk="fotos" aria-haspopup="dialog">${ic('imagen')} Fotos</button><button class="mini" data-cp="poster" data-fk="poster" aria-haspopup="dialog">Póster semanal</button></div>
       <div class="fu-1"><div class="fu-r"><p class="fu-n"><b class="num"></b><span></span></p><p class="nota fu-re">1 día entrenado = +1 disco</p></div><svg class="bar-svg" viewBox="82 8 556 110" preserveAspectRatio="xMidYMid meet" role="img"></svg></div>
       <ul class="fu-ley" aria-label="Niveles de disco">${[['negro', 'Mate', '1–6 d'], ['verde', 'Verde', '7–29 d'], ['ambar', 'Ámbar', '30–99 d'], ['oro', 'Dorado', '100+ d']].map(([k, n, r]) => `<li data-n="${k}"><i></i>${n} <span>${r}</span></li>`).join('')}</ul>
       <button class="fu-b" data-cp="rut" data-fk="rut" aria-haspopup="dialog" aria-expanded="false"><span class="fu-fl" aria-hidden="true"></span><span class="fu-h"><b class="fu-hn"></b><span class="nota fu-hd"></span></span><span class="fu-ve" aria-hidden="true"></span></button>
+      <div class="fu-ot" role="group" aria-label="Otras rutinas activas en Hoy" hidden></div>
       <div class="fu-a"><button class="btn prim" data-cp="abrir-hoy" data-fk="abrir-hoy"></button><button class="btn montar" data-cp="completar" data-fk="completar"></button><button class="btn chip-frio" data-cp="descanso" data-fk="descanso">Descanso</button><button class="btn fu-br" data-cp="brasa" data-fk="brasa">Brasa 2:00</button></div>
       <div class="fu-s"><div class="rack" role="group" aria-label="Entrenamientos de la semana"></div><p class="fu-mi"><b class="num"></b><small>min</small></p><div class="nav"><button data-cp="sem1" data-v="-1" data-fk="sem1a" aria-label="Semana anterior">${ic('iz')}</button><span class="nota sem1-t"></span><button data-cp="sem1" data-v="1" data-fk="sem1b" aria-label="Semana siguiente">${ic('de')}</button></div></div>
     </section>${htmlRutina()}`;
-const htmlPeso = () => `<section class="cp-s cp-pes" id="m6" aria-label="Peso corporal"><div class="cp-cab"><h2>Peso corporal</h2><span class="hueco"></span><button class="mini" data-cp="peso-ed" data-fk="peso-ed">Editar</button></div><p class="pe-n"><b class="num p6-n"></b><small>kg</small><span class="dpill"></span></p><div class="regla" role="slider" tabindex="0" aria-label="Peso en kilos" aria-valuemin="30" aria-valuemax="250" data-fk="peso-regla"><svg aria-hidden="true"></svg><span class="lupa" aria-hidden="true"></span></div><div class="tend6" role="img"><svg aria-hidden="true"></svg></div><p class="nota pe-p"></p><div class="pe-ac" hidden><button class="mini" data-pe="-0.1" aria-label="Restar 0,1 kg">−0,1</button><button class="mini" data-pe="0.1" aria-label="Sumar 0,1 kg">+0,1</button><span class="hueco"></span><button class="mini ok" data-pe="ok">Guardar</button></div></section>`;
+const htmlPeso = () => `<section class="hy cp-pes" id="m6" aria-label="Peso corporal">${hyCab('Peso', 'pes')}<div class="pe-f"><p class="pe-n"><b class="num p6-n"></b><small>kg</small></p><div class="pe-t"><span class="dpill"></span><div class="tend6" role="img"><svg aria-hidden="true"></svg></div></div></div><div class="regla" role="slider" tabindex="0" aria-label="Peso en kilos" aria-valuemin="30" aria-valuemax="250" data-fk="peso-regla"><svg aria-hidden="true"></svg><span class="lupa" aria-hidden="true"></span></div><div class="pe-pie"><p class="nota pe-p"></p><button class="mini" data-cp="peso-ed" data-fk="peso-ed">Editar</button><div class="pe-ac" hidden><button class="mini" data-pe="-0.1" aria-label="Restar 0,1 kg">−0,1</button><button class="mini" data-pe="0.1" aria-label="Sumar 0,1 kg">+0,1</button><span class="hueco"></span><button class="mini ok" data-pe="ok">Guardar</button></div></div></section>`;
 let M1sem = null, M1firma = '';
 
 function montarFuerza(el) {
   $('.bar-svg', el).addEventListener('pointerdown', () => { if (!reducido()) $('#m1 .bar-juego').animate([{ transform: 'none' }, { transform: 'scale(.97)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(-1px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); });
-  RT.fija = new TableroRutina($('#rut .rt', el), true); if (ro) ro.observe($('#rut', el)); montarPeso(el);
+  RT.fija = new TableroRutina($('#rut .rt', el), true); if (ro) ro.observe($('#rut', el));
 }
 function pintarFuerza(q) {
   const M = $('#m1'); if (!M) return; M1sem = M1sem || lunes(VER);
@@ -28,18 +29,26 @@ function pintarFuerza(q) {
   svg.innerHTML = g.html; svg.dataset.giro = g.giro; svg.setAttribute('aria-label', $('title', svg).textContent); M1firma = g.mio.join();
   if (!reducido()) { if (giroA !== g.giro) $('.bar-todo', M).animate([{ transform: `rotate(${giroA}deg)` }, { transform: `rotate(${g.giro}deg)` }], { duration: 700, easing: 'cubic-bezier(.25,.9,.25,1)' }); if (q === 'montar') montaje(antesF.split(',').filter(Boolean), g.mio); }
   /* lo que toca hoy según el calendario semanal */
-  const t = tocaEl(VER), hecho = d.tr === 'si', ses = C().sesiones.find((s) => s.k === VER);
-  $('.fu-hn', M).textContent = t.r ? t.r.n : t.descanso ? 'Descanso programado' : 'Sin rutina asignada'; $('.fu-hd', M).textContent = hecho && ses ? `Hecha · ${ses.min} min · esfuerzo ${ses.rpe || '—'}/10` : t.r ? `${hoy ? 'Hoy' : `${DSEM[fecha(VER).getDay()]} ${fecha(VER).getDate()}`} · ${t.r.ej.length} ${pl(t.r.ej.length, 'ejercicio', 'ejercicios')} · ~${t.r.min} min` : t.descanso ? 'La racha no se corta' : 'Asigna una en Rutinas';
-  const fb = $('.fu-b', M); fb.disabled = !t.r; $('.fu-fl', fb).textContent = t.r ? t.r.ej.length : '–'; $('.fu-ve', fb).innerHTML = t.r ? DIS.rut ? `${PIN} Fijada` : `Ver rutina ${ic('de')}` : ''; pintarRutina();
-  const ab = $('[data-cp="abrir-hoy"]', M); ab.textContent = t.r ? 'Empezar rutina' : 'Elegir rutina'; const co = $('.montar', M); co.classList.toggle('hecho', hecho); co.innerHTML = hecho ? `${ic('ok')} Completada` : 'Completar'; co.title = hecho ? 'Editar el entrenamiento de ese día' : 'Suma 1 a la racha y 1 disco'; $('.chip-frio', M).setAttribute('aria-pressed', String(d.tr === 'descanso')); const bb = $('.fu-br', M); bb.hidden = !hoy || hecho; bb.setAttribute('aria-pressed', String(br)); bb.title = 'Si hoy no alcanzas a entrenar: 2 minutos salvan la racha, sin sumar disco';
+  const t = tocaEl(VER), hecho = d.tr === 'si', ses = t.r && C().sesiones.find((s) => s.k === VER && s.rid === t.r.id);
+  $('.fu-hn', M).textContent = t.r ? t.r.n : t.descanso ? 'Descanso programado' : 'Sin rutina asignada'; $('.fu-hd', M).textContent = hecho && ses ? `Hecha · ${ses.min} min · esfuerzo ${ses.rpe || '—'}/10` : t.r ? `${hoy ? 'Hoy' : `${DSEM[fecha(VER).getDay()]} ${fecha(VER).getDate()}`} · ${t.r.ej.length} ${pl(t.r.ej.length, 'ejercicio', 'ejercicios')} · ~${t.r.min} min${t.fija ? ' · fijada por ti' : ''}` : t.descanso ? 'La racha no se corta' : 'Activa una desde Rutinas';
+  const fb = $('.fu-b', M); fb.disabled = !t.r; $('.fu-fl', fb).textContent = t.r ? t.r.ej.length : '–'; $('.fu-ve', fb).innerHTML = t.r ? C().rutFija ? `${PIN} Fijada` : `Ver rutina ${ic('de')}` : ''; pintarRutina();
+  const ab = $('[data-cp="abrir-hoy"]', M); ab.textContent = t.r ? 'Empezar rutina' : hoy ? 'Elegir o activar rutina' : 'Elegir rutina'; pintarOtras(M, t); const co = $('.montar', M); co.classList.toggle('hecho', hecho); co.innerHTML = hecho ? `${ic('ok')} Completada` : 'Completar'; co.title = hecho ? 'Editar el entrenamiento de ese día' : 'Suma 1 a la racha y 1 disco'; $('.chip-frio', M).setAttribute('aria-pressed', String(d.tr === 'descanso')); const bb = $('.fu-br', M); bb.hidden = !hoy || hecho; bb.setAttribute('aria-pressed', String(br)); bb.title = 'Si hoy no alcanzas a entrenar: 2 minutos salvan la racha, sin sumar disco';
   /* semana: una ranura por día, una placa cada 15 min */
   const ks = semDe(M1sem); $('.rack', M).innerHTML = ks.map((k, i) => { const fut = k > K_HOY, x = k >= K_INI && !fut ? dia(k) : null, tr = x ? x.tr : null, min = tr === 'si' ? x.min : 0, nb = Math.min(6, Math.ceil(min / 15)); const bv = tr !== 'si' && x && esBrasa(k), est = fut ? 'fut' : tr === 'si' ? 'si' : bv ? 'brasa' : tr === 'descanso' ? 'descanso' : k < K_HOY ? 'no' : '', txt = fut ? 'por venir' : tr === 'si' ? `entrenado, ${min} minutos` : bv ? 'Brasa, 2 minutos' : tr === 'descanso' ? 'descanso' : k === K_HOY ? 'pendiente' : 'sin entrenar'; return `<button class="slot ${est}${k === VER ? ' hoy' : ''}" data-cp="slot" data-k="${k}" data-fk="slot${i}" ${fut || k < K_INI ? 'disabled' : ''} aria-label="${DSEM[fecha(k).getDay()]} ${fecha(k).getDate()}: ${txt}"><span class="placas">${'<i></i>'.repeat(nb)}</span><span class="base">${L7[i]}</span></button>`; }).join('');
-  $('.fu-mi b', M).textContent = ks.reduce((s, k) => s + (k >= K_INI && k <= K_HOY && dia(k).tr === 'si' ? dia(k).min : 0), 0); $('.sem1-t', M).textContent = semTxt(M1sem);
+  $('.fu-mi b', M).textContent = ks.reduce((s, k) => s + (k >= K_INI && k <= K_HOY && dia(k).tr === 'si' ? dia(k).min : 0), 0); $('.sem1-t', M).textContent = semTxt(M1sem); pintarBrasa();
   $('[data-cp="sem1"][data-v="-1"]', M).disabled = M1sem <= K_INI; $('[data-cp="sem1"][data-v="1"]', M).disabled = M1sem >= lunes(K_HOY);
-  pintarPeso();
 }
-/* qué toca un día: una rutina, descanso o nada */
-function tocaEl(k = VER) { const v = C().semanaR[(fecha(k).getDay() + 6) % 7]; return { r: v && v !== 'descanso' ? C().rutinas.find((x) => x.id === v) : null, descanso: v === 'descanso' }; }
+/* qué toca un día: una rutina, descanso o nada. Hoy manda la que fijaste como principal, después la de tu semana y después la primera activa */
+function tocaEl(k = VER) {
+  const a = asignada(k), descanso = C().semanaR[(fecha(k).getDay() + 6) % 7] === 'descanso'; const s = C().sesiones.find((x) => x.k === k), h = s && C().rutinas.find((x) => x.id === s.rid);   // si ya entrenaste, cuenta la rutina que hiciste de verdad
+  if (k !== K_HOY) return { r: h || a, descanso, otras: [], fija: false };
+  const p = C().principal, act = activasHoy(), f = p && p.k === K_HOY ? act.find((x) => x.id === p.id) : null, r = f || h || act.find((x) => x === a) || act[0] || null; return { r, descanso, otras: act.filter((x) => x !== r), fija: !!f };
+}
+/* las demás rutinas activas, a un toque: el nombre abre la vista previa y la estrella la deja de principal */
+function pintarOtras(M, t) {
+  const e = $('.fu-ot', M), L = t.otras.slice(0, 3), h = L.map((r) => `<span><button data-cp="ru-ver" data-id="${r.id}" data-fk="ot-${r.id}" aria-haspopup="dialog">${esc(r.n)}</button><button data-cp="ru-principal" data-id="${r.id}" data-fk="op-${r.id}" aria-label="Dejar ${esc(r.n)} como principal hoy" title="Principal hoy">${ic('estrella')}</button></span>`).join('') + (t.otras.length > 3 ? `<button class="fu-om" data-cp="sub" data-v="rutinas">+${t.otras.length - 3}</button>` : '');
+  e.hidden = !L.length; M.classList.toggle('con-ot', !!L.length); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; }
+}
 
 /* ---------- discos: se comprimen por valor, nunca más de cuatro por lado ---------- */
 const DISCO = { negro: { w: 9, h: 58, g: 'gNegro' }, verde: { w: 13, h: 76, g: 'gVerde' }, ambar: { w: 15, h: 88, g: 'gAmbar' }, oro: { w: 17, h: 96, g: 'gOro' } };
@@ -141,7 +150,7 @@ Object.assign(ACC, {
 });
 
 /* ================== peso: regla micrométrica y curva de 14 días ================== */
-const PPK = 80, REGLA = { h: 62, o: 18 };   // píxeles por kilo · alto · banda de arriba, solo para la etiqueta del promedio
+const PPK = 80, REGLA = { h: 38, o: 0 };   // píxeles por kilo · alto · dónde parten las marcas
 const M6 = { edita: false, v: 0, vel: 0, arr: false, imanT: 0 };
 const metaP = () => S.metaPasos || META.pasos;
 const pesoDe = (k) => k >= K_INI ? dia(k).peso : null;
@@ -171,30 +180,30 @@ function inercia() {   // sigue de largo y frena; al final, imán al 0,1 más ce
   LATEN.add(f); arrancar();
 }
 function editarPeso(si) {
-  const M = $('#m6'); clearTimeout(M6.imanT); M6.edita = !!(si && M); if (!M) return; if (si) M6.v = dia().peso ?? Math.round((refPeso() ?? 75) * 10) / 10;
+  const M = $('#m6'); clearTimeout(M6.imanT); M6.edita = !!(si && M); if (!M) return; if (si) alReal(); if (si) M6.v = dia().peso ?? Math.round((refPeso() ?? 75) * 10) / 10;
   pintarPeso(); if (si) $('.regla', M).focus({ preventScroll: true });
 }
 function guardarPeso() { const v = Math.round(M6.v * 10) / 10; M6.edita = false; clearTimeout(M6.imanT); conDeshacer(`Peso guardado · ${n1(v)} kg`, () => { const d = dia(); d.peso = v; if (VER === K_HOY) d.pesoH = ahoraHM(); }); pintarPeso(); }
 function cancelarPeso() { if (M6.edita) editarPeso(false); }
 function pastilla(dp, v, ref) { dp.hidden = v == null || ref == null; if (dp.hidden) return; const df = Math.round((v - ref) * 10) / 10; dp.classList.toggle('sube', df > 0); dp.textContent = df < 0 ? `▼ −${n1(-df)} · 14 d` : df > 0 ? `▲ +${n1(df)} · 14 d` : '= igual · 14 d'; dp.title = `Kilos frente al promedio de los 14 días anteriores (${n1(ref)} kg)`; }
 function pintarRegla() {
-  const p = $('#m6'); if (!p || !p.offsetParent) return; const v = pesoAhora(), ref = refPeso(), rg = $('.regla', p), w = rg.clientWidth || 200, { h: H, o: O } = REGLA; $('.p6-n', p).textContent = v != null ? n1(v) : '—'; pastilla($('.dpill', p), v, ref);
+  const p = $('#m6'); if (!p || !p.offsetParent) return; const v = FJ.prev && FJ.prev.kg != null ? FJ.prev.kg : pesoAhora(), ref = refPeso(), rg = $('.regla', p), w = rg.clientWidth || 200, { h: H, o: O } = REGLA; $('.p6-n', p).textContent = v != null ? n1(v) : '—'; pastilla($('.dpill', p), v, ref);
   const c = v ?? ref ?? 75, a = c - w / 2 / PPK - .2, b = c + w / 2 / PPK + .2, X = (k) => w / 2 + (k - c) * PPK; let s = '';
   for (let t = Math.ceil(a * 10); t <= Math.floor(b * 10); t++) { const x = X(t / 10), may = t % 10 === 0, med = t % 5 === 0; s += `<path d="M${x.toFixed(1)} ${O + 3}v${may ? 15 : med ? 10 : 5.5}" class="${may ? 'may' : med ? 'med' : 'min'}"/>`; if (may && x > 12 && x < w - 12) s += `<text x="${x.toFixed(1)}" y="${O + 32}" text-anchor="middle">${t / 10}</text>`; }
-  /* el promedio va en su propia banda, encima de la línea punteada: nunca sobre un número */
-  if (ref != null) { const xr = X(ref), an = 112, dentro = xr > 6 && xr < w - 6, xc = clamp(xr, an / 2 + 2, w - an / 2 - 2); if (dentro) s += `<path d="M${xr.toFixed(1)} ${O - 1}V${O + 20}" class="ref"/>`; s += `<rect class="capf" x="${(xc - an / 2).toFixed(1)}" y="1" width="${an}" height="16" rx="8"/><text class="cap6" x="${xc.toFixed(1)}" y="13" text-anchor="middle">${dentro ? '' : xr < 0 ? '← ' : ''}Prom. 14 d · ${n1(ref)}${!dentro && xr > 0 ? ' →' : ''}</text>`; }
+  /* el promedio de 14 días: una línea punteada; el número está en la pastilla de arriba */
+  if (ref != null) { const xr = X(ref); if (xr > 6 && xr < w - 6) s += `<path d="M${xr.toFixed(1)} 0V${O + 21}" class="ref"/>`; }
   const sv = $('svg', rg); sv.setAttribute('viewBox', `0 0 ${w} ${H}`); sv.innerHTML = s;
-  rg.setAttribute('aria-valuenow', v ?? ''); rg.setAttribute('aria-valuetext', v != null ? `${n1(v)} kilos${ref != null ? `; promedio de 14 días ${n1(ref)}` : ''}. Flechas para ajustar, Enter para guardar` : 'sin registro');
+  rg.setAttribute('aria-valuenow', v ?? ''); rg.setAttribute('aria-valuetext', v != null ? `${n1(v)} kilos${ref != null ? `; promedio de 14 días ${n1(ref)}` : ''}. Flechas para ajustar, Enter para guardar` : 'sin registro'); if (M6.edita) pintarMono();
 }
 function pintarPeso() {
-  const M = $('#m6'); if (!M || !M.offsetParent) return; pintarRegla(); const si = M6.edita; $('.regla', M).classList.toggle('edit', si); $('.pe-ac', M).hidden = !si; $('.pe-p', M).hidden = si; $('[data-fk="peso-ed"]', M).textContent = si ? 'Cancelar' : 'Editar';
+  const M = $('#m6'); if (!M || !M.offsetParent) return; pintarRegla(); const si = M6.edita; $('.regla', M).classList.toggle('edit', si); $('.pe-ac', M).hidden = !si; $('.pe-p', M).hidden = si; if (!si) pintarMono(); $('[data-fk="peso-ed"]', M).textContent = si ? 'Cancelar' : 'Editar';
   const tn = $('.tend6', M), TW = tn.clientWidth || 200, TH = Math.max(24, tn.clientHeight || 28), ks = dias(suma(VER, -14), VER), ps = ks.map((k, i) => ({ i, v: pesoDe(k) })).filter((p) => p.v != null);
-  if (ps.length > 1) { const lo = Math.min(...ps.map((p) => p.v)) - .2, hi = Math.max(...ps.map((p) => p.v)) + .2, x = (i) => 4 + i / 14 * (TW - 8), y = (q) => TH - 4 - (q - lo) / (hi - lo) * (TH - 8), pts = ps.map((p, j) => [x(p.i), y(prom(ps.slice(Math.max(0, j - 1), j + 2).map((q) => q.v)))]), f = pts[pts.length - 1]; $('svg', tn).setAttribute('viewBox', `0 0 ${TW} ${TH}`); $('svg', tn).innerHTML = ps.map((p) => `<circle class="pt" cx="${x(p.i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="1.700"/>`).join('') + `<path class="cu" d="${curva(pts, false)}"/><circle class="fi" cx="${f[0].toFixed(1)}" cy="${f[1].toFixed(1)}" r="2.800"/>`; tn.setAttribute('aria-label', `Tendencia de 14 días: de ${n1(ps[0].v)} a ${n1(ps[ps.length - 1].v)} kilos`); $('.pe-p', M).textContent = `${VER === K_HOY ? 'Hoy' : dm(VER)} ${dia().pesoH || ''} · 14 días: ${n1(ps[0].v)} a ${n1(ps[ps.length - 1].v)} kg`; } else { $('svg', tn).innerHTML = ''; $('.pe-p', M).textContent = 'La curva aparece con 2 registros'; }
+  if (ps.length > 1) { const lo = Math.min(...ps.map((p) => p.v)) - .2, hi = Math.max(...ps.map((p) => p.v)) + .2, x = (i) => 4 + i / 14 * (TW - 8), y = (q) => TH - 4 - (q - lo) / (hi - lo) * (TH - 8), pts = ps.map((p, j) => [x(p.i), y(prom(ps.slice(Math.max(0, j - 1), j + 2).map((q) => q.v)))]), f = pts[pts.length - 1]; $('svg', tn).setAttribute('viewBox', `0 0 ${TW} ${TH}`); $('svg', tn).innerHTML = ps.map((p) => `<circle class="pt" cx="${x(p.i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="1.700"/>`).join('') + `<path class="cu" d="${curva(pts, false)}"/><circle class="fi" cx="${f[0].toFixed(1)}" cy="${f[1].toFixed(1)}" r="2.800"/>`; tn.setAttribute('aria-label', `Tendencia de 14 días: de ${n1(ps[0].v)} a ${n1(ps[ps.length - 1].v)} kilos`); $('.pe-p', M).textContent = dia().pesoH ? `${VER === K_HOY ? 'Hoy, ' : ''}${dia().pesoH}` : dia().peso != null ? '' : 'Sin registro hoy'; } else { $('svg', tn).innerHTML = ''; $('.pe-p', M).textContent = 'La curva aparece con 2 registros'; }
 }
 
 /* ============================================================
    RUTINA DE HOY: un tablero de fichas que giran, como el de una estación, y una figura de puntos que hace el ejercicio elegido.
-   Se abre desde el botón de Entrenamiento; con «Fijar» queda como un recuadro más de Hoy (id «rut»)
+   Se abre desde el botón de Entrenamiento; con «Fijar» queda a la vista en Rutinas, bajo Entrenamiento (id «rut»)
    ============================================================ */
 const RT = { fija: null, abierta: null };
 const PIN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v5.500L7 13v1.500h10V13l-3-3.500V4M12 14.500V20"/></svg>';
@@ -217,7 +226,7 @@ class TableroRutina {
   }
   /* ---------- qué dice el tablero ---------- */
   poner() {
-    const t = tocaEl(VER), r = t.r, ses = r && (C().sesiones.find((s) => s.k === VER) || (C().enCurso && C().enCurso.k === VER && C().enCurso.rid === r.id ? C().enCurso : null)), si = dia().tr === 'si';
+    const t = tocaEl(VER), r = t.r, ses = r && (C().sesiones.find((s) => s.k === VER && s.rid === r.id) || (C().enCurso && C().enCurso.k === VER && C().enCurso.rid === r.id ? C().enCurso : null)), si = dia().tr === 'si' && !C().sesiones.some((s) => s.k === VER);
     const hechos = r ? r.ej.map((e) => { const x = ses && ses.ej.find((q) => q.id === e.id); return ses ? !!x && x.s.filter((q) => q.ok).length >= e.s : si; }) : [];
     const k = JSON.stringify([VER, r && [r.n, r.min, r.ej], t.descanso, t.r ? 0 : C().semanaR, hechos, document.documentElement.dataset.tema, movil()]); if (k === this.k) return; this.k = k;
     const otra = !this.r || !r || this.r.id !== r.id; Object.assign(this, { r, hechos, descanso: t.descanso }); if (otra) { this.sel = 0; this.pag = 0; } if (r) this.sel = Math.min(this.sel, r.ej.length - 1);
@@ -318,9 +327,9 @@ class TableroRutina {
     this.act.forEach((i) => { if (!this.disco(i, t)) this.act.delete(i); }); if (!this.va && !this.act.size) LATEN.delete(this.mover);
   };
 }
-AL_CAMBIAR.rut = () => { if (RT.fija && DIS.rut && !minimizado('rut')) { RT.fija.poner(); RT.fija.medir(); } };
+AL_CAMBIAR.rut = () => { if (RT.fija && C().rutFija) { RT.fija.poner(); RT.fija.medir(); } };
 addEventListener('resize', () => { if (RT.abierta) RT.abierta.medir(); });
-function pintarRutina() { if (RT.fija && DIS.rut && !minimizado('rut')) RT.fija.poner(); if (RT.abierta) RT.abierta.poner(); }
+function pintarRutina() { const m = $('#rut'); if (m) m.hidden = !C().rutFija; if (RT.fija && C().rutFija) RT.fija.poner(); if (RT.abierta) RT.abierta.poner(); }
 
 function abrirRutina(b) {
   const r = tocaEl().r; if (!r) return; const en = C().pausada && C().pausada.rid === r.id;
@@ -330,27 +339,20 @@ function abrirRutina(b) {
   const a = b.getBoundingClientRect(), z = p.getBoundingClientRect(); p.style.transformOrigin = movil() ? '50% 100%' : `${(a.left + a.width / 2 - z.left) / Z}px 0`;
   p.animate(movil() ? [{ transform: 'translateY(100%)' }, { transform: 'none' }] : [{ transform: 'perspective(1400px) rotateX(-82deg) scale(.8)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: movil() ? 340 : 460, easing: 'cubic-bezier(.2,.7,.2,1)' });
 }
-/* al fijarla se parte el recuadro de Entrenamiento en dos; si ya no hay espacio ahí, entra donde menos moleste */
-function sitioRut(L) {
-  const A = L.m1, m = movil() ? null : medHoy(); if (A && A.w >= ANCHO_H.rut) { const a = m ? pideFilas('m1', A.w, m) : 17, b = m ? pideFilas('rut', A.w, m) : 14; if (A.h >= (a + b) * .8) { const N = copia(L), h = A.h >= a + b ? Math.max(a, Math.min(A.h - b, Math.round(A.h * .5))) : Math.round(A.h * a / (a + b)); N.m1.h = h; N.rut = { x: A.x, y: A.y + h, w: A.w, h: A.h - h }; return N; } }
-  return volverHoy(L, 'rut');
-}
+/* fijada, la rutina queda bajo Entrenamiento y crece desde donde estaba el panel */
 function volar(m, a, alReves, fin) {   // «m» crece desde el rectángulo «a», o se va hacia él
   const b = m.getBoundingClientRect(); if (reducido() || !a || !b.width) { if (fin) fin(); return; } const s = `translate(${(a.left - b.left) / Z}px, ${(a.top - b.top) / Z}px) scale(${a.width / b.width}, ${a.height / b.height})`, k = [{ transform: s, opacity: .3 }, { transform: 'none', opacity: 1 }]; m.style.zIndex = 9; m.style.transformOrigin = '0 0';
   m.animate(alReves ? k.reverse() : k, { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => { m.style.zIndex = m.style.transformOrigin = ''; if (fin) fin(); };
 }
 function fijarRutina() {
-  const p = $('.rut-p'), a = p && p.getBoundingClientRect(), antes = copia(DIS.cuerpo), orden = DIS.orden && [...DIS.orden], m = $('#rut'); if (panel) cerrarPanel(true); if (DIS.rut || !m) return;
-  DIS.cuerpo = sitioRut(DIS.cuerpo); DIS.rut = { antes, luego: copia(DIS.cuerpo) }; const o = ordenDe().filter((k) => k !== 'rut'); o.splice(o.indexOf('m1') + 1, 0, 'rut'); DIS.orden = o; guardarDis();
-  m.hidden = false; ordenHoy(); aplicarDis(DIS.cuerpo, false, 'rut'); vacioTab(); pintarFuerza(); RT.fija.k = ''; RT.fija.c = []; RT.fija.G = null; RT.fija.poner(); m.scrollIntoView({ block: 'nearest' }); volar(m, a);
-  anunciar('Rutina de hoy fijada en la página'); avisar('Rutina fijada en la página', () => { DIS.cuerpo = antes; delete DIS.rut; delete DIS.min.rut; if (orden) DIS.orden = orden; else delete DIS.orden; guardarDis(); verAcomodo(); pintarFuerza(); pintarDock(); });
+  const p = $('.rut-p'), a = p && p.getBoundingClientRect(); if (panel) cerrarPanel(true); if (SUB !== 'rutinas') irSub('rutinas'); const m = $('#rut'); if (C().rutFija || !m) return; C().rutFija = true; guardar(); pintarFuerza(); RT.fija.k = ''; RT.fija.c = []; RT.fija.G = null; RT.fija.poner(); m.scrollIntoView({ block: 'nearest' }); volar(m, a);
+  anunciar('Rutina de hoy fijada en Rutinas'); avisar('Rutina fijada', () => { delete C().rutFija; guardar(); pintarCuerpo(); });
 }
 function soltarRutina() {
-  const m = $('#rut'), f = DIS.rut; if (!f) return; const antes = JSON.stringify(DIS); DIS.cuerpo = f.antes && igualDis(DIS.cuerpo, f.luego) ? copia(f.antes) : sacarHoy(copia(DIS.cuerpo), 'rut'); delete DIS.rut; delete DIS.min.rut; if (DIS.orden) DIS.orden = DIS.orden.filter((k) => k !== 'rut'); guardarDis();
-  aplicarDis(DIS.cuerpo); pintarFuerza(); ordenHoy(); const b = $('.fu-b'), ve = b && b.offsetParent; volar(m, ve ? b.getBoundingClientRect() : null, true, () => { m.hidden = true; vacioTab(); if (ve) b.focus({ preventScroll: true }); });
-  anunciar('La rutina volvió a su botón en Entrenamiento'); avisar('La rutina volvió a su botón', () => { DIS = JSON.parse(antes); guardarDis(); verAcomodo(); pintarFuerza(); pintarDock(); });
+  const m = $('#rut'), b = $('.fu-b'); if (!C().rutFija) return; volar(m, b ? b.getBoundingClientRect() : null, true, () => { delete C().rutFija; guardar(); pintarFuerza(); if (b) b.focus({ preventScroll: true }); });
+  anunciar('La rutina volvió a su botón en Entrenamiento'); avisar('La rutina volvió a su botón', () => { C().rutFija = true; guardar(); pintarCuerpo(); });
 }
 Object.assign(ACC, {
-  rut: (b) => { if (!DIS.rut) { abrirRutina(b); return; } if (minimizado('rut')) { restaurar('rut'); RT.fija.poner(); return; } $('#rut').scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' }); RT.fija.rodar(); },
+  rut: (b) => { if (!C().rutFija) { abrirRutina(b); return; } $('#rut').scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' }); RT.fija.rodar(); },
   'rut-fijar': () => fijarRutina(), 'rut-soltar': () => soltarRutina(),
 });

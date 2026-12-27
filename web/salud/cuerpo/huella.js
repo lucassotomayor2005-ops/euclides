@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    StepFootprintWidget — racha de pasos: una suela que se llena del talón a la punta (SVG, sin dependencias)
-   >>> COLORES: variables --rp-max-a, --rp-max-b, --rp-medio y --rp-off, en cuerpo.css (clase .rp)
+   >>> COLORES: variables --rp-max-a, --rp-max-b, --rp-medio y --rp-off, en cuerpo.css (clase .rp). En Hoy va «compacto», sin sus textos
    >>> META DE PASOS: opción { meta: 10000 } al crearlo, o w.meta = 8000 después
    Uso:  const w = new StepFootprintWidget(el, { meta: 10000 });  w.poner(7200, { dias: 12 });
    ============================================================ */

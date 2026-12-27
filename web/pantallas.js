@@ -83,9 +83,9 @@
   }
 
   /* ================== NESSERA ================== */
-  function nesseraSalud() {
+  function nesseraSalud(donde) {
     const q = (document.documentElement.dataset.reducir === '1' ? '&reducir=1' : '') + `&tema=${document.documentElement.dataset.tema === 'dia' ? 'dia' : 'noche'}`;
-    return `<iframe class="salud-if" src="salud/index.html?embed=1${q}" title="Nessera · Salud: pestañas Cuerpo y Mente"></iframe>`;
+    return `<iframe class="salud-if" src="salud/index.html?embed=1${q}${donde ? `&ver=${donde}` : ''}" title="Nessera · Salud: pestañas Cuerpo y Mente"></iframe>`;
   }
   /* «Reducir movimiento» y el modo día/noche de la maqueta también llegan al tablero de Salud */
   const aSalud = (m) => document.querySelectorAll('.salud-if').forEach((f) => f.contentWindow && f.contentWindow.postMessage(m, location.origin === 'null' ? '*' : location.origin));
@@ -153,7 +153,7 @@
       bl(5, 'Freno de gasto', cif(12, ' %', 'del tope mensual', .12, 'aviso a los 20 %, corte a los 40 %')),
       bl(5, 'Disco del servidor', P.disco()),
       bl(7, 'Modelos usados hoy', barras([['Claude', .72, '72 %'], ['Antigravity', .2, '20 %'], ['Respaldo', .08, '8 %']])),
-      bl(5, 'Esta pantalla', `<div class="fl"><span class="fl-t">Modo día<small>Fondo claro, mismo verde</small></span>${R6.botonTema()}</div><div class="fl"><span class="fl-t">Reducir movimiento<small>Apaga las animaciones</small></span><button class="sw" role="switch" aria-checked="false" aria-label="Reducir movimiento" data-acc="reducir"><i></i></button></div><div class="fl"><span class="fl-t">Versión<small>Maqueta de Euclides · tema Base</small></span></div>`),
+      bl(5, 'Esta pantalla', `<div class="fl"><span class="fl-t">Modo día<small>Fondo claro, mismos colores</small></span>${R6.botonTema()}</div><div class="fl"><span class="fl-t">Reducir movimiento<small>Apaga las animaciones</small></span><button class="sw" role="switch" aria-checked="false" aria-label="Reducir movimiento" data-acc="reducir"><i></i></button></div><div class="fl"><span class="fl-t">Versión<small>Maqueta de Euclides · tema Base</small></span></div>`),
       bl(12, 'Registro de hoy', fl('09:41', 'Mensaje atendido', 'WhatsApp · Claude', '') + fl('09:12', 'Relevo a Antigravity', 'Claude tardó más de lo normal', '') + fl('08:00', 'Resumen de la mañana', 'Enviado por ntfy', ''))
     );
   }
@@ -237,7 +237,7 @@
     const f = (n, s, acc, on) => `<div class="fl"><span class="fl-t">${n}<small>${s}</small></span><button class="sw" role="switch" aria-checked="${!!on}" aria-label="${n}" ${acc ? `data-acc="${acc}"` : 'data-acc="sw"'}><i></i></button></div>`;
     const ag = (window.AGENTES || []).slice(0, 8).map(a => f(a.n, a.corto, 'sw', a.e !== 'diseno')).join('');
     return cab('Ajustes', 'Cómo se ve y cómo se comporta Euclides.', 'Maqueta') + malla(
-      bl(6, 'Apariencia', f('Reducir movimiento', 'Apaga las animaciones', 'reducir', false) + f('Modo discreto', 'Oculta las cifras de Finanzas', 'sw', false) + `<div class="fl"><span class="fl-t">Modo día<small>Fondo claro, mismo verde</small></span>${R6.botonTema()}</div>`),
+      bl(6, 'Apariencia', f('Reducir movimiento', 'Apaga las animaciones', 'reducir', false) + f('Modo discreto', 'Oculta las cifras de Finanzas', 'sw', false) + `<div class="fl"><span class="fl-t">Modo día<small>Fondo claro, mismos colores</small></span>${R6.botonTema()}</div>`),
       bl(6, 'Avisos', f('Campana «Requiere tu Sí»', 'Con número en la barra', 'sw', true) + f('Avisos al teléfono (ntfy)', 'Solo lo urgente', 'sw', true) + f('Resumen de la mañana', 'A las 8:00', 'sw', false)),
       bl(12, 'Un ajuste por agente', `<div class="dos-col">${ag}</div><p class="peq">Se muestran 8 de los 21 agentes. Cada uno tendrá encendido, permisos y límite de gasto.</p>`)
     );
@@ -264,7 +264,7 @@
   };
   window.PANTALLAS = {
     destinos: DESTINOS,
-    render(dest, tab) { const f = (MAPA[dest] || [])[tab]; return f ? f() : ''; },
+    render(dest, tab, donde) { const f = (MAPA[dest] || [])[tab]; return f ? f(donde) : ''; },
     agenteDetalle
   };
 })();

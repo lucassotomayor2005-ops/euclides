@@ -1,40 +1,71 @@
 'use strict';
 /* ============================================================
-   VISTA «HOY» (Individual), en 5 recuadros: Nutrición (comida + macros + velocímetro), Pasos, Peso y
-   Entrenamiento (fuerza.js) y Racha de Cuerpo (forja.js). Cada uno se mueve, se agranda y se minimiza (al final)
+   VISTA «HOY» (Individual): un solo recuadro a toda la vista (27-dic). Arriba, la cordillera de puntos con el monito que sube la montaña de hoy;
+   abajo, los 4 pilares con su racha: Nutrición (motor y fuego de macros), Entrenamiento (el brazo), Peso corporal (regla chica) y Pasos (la huella).
+   El detalle de Nutrición se abre en un panel; el de Entrenamiento vive en Rutinas. La escena se pinta desde forja.js
    ============================================================ */
-const W = { nut: null, pasos: null, simN: null, simP: null };   // widgets y sus simulaciones de «Preview»
-const CARRILES = [['p', 'Proteína', 'P', 'var(--verde)'], ['c', 'Carbos', 'C', 'var(--naranja)'], ['f', 'Grasas', 'G', 'var(--grasa)']];
+const W = { nut: null, pas: null, fue: null, bra: null };   // velocímetro, huella, fuego de macros y brazo
+const CARRILES = [['p', 'Proteína', 'P', 'var(--mp)'], ['c', 'Carbos', 'C', 'var(--mc)'], ['f', 'Grasas', 'G', 'var(--mf)']];   // los mismos tres colores del fuego
+const hyCab = (t, k) => `<header class="hy-c"><h2>${t}</h2><p class="hy-r" data-r="${k}">racha <b class="num"></b> <span></span></p></header>`;
 
 VISTAS.hoy = {
   montar(el) {
-    el.innerHTML = `
-    <section class="cp-s cp-nut" id="m7" aria-label="Nutrición">
-      <div class="nu-1"><div class="nu-a"><div class="cp-cab"><h2 class="nu-t">Nutrición</h2><span class="nu-obj"></span></div>
-          <p class="nu-k"><b class="num"></b><span>/ <button class="nu-meta" data-cp="meta" data-fk="meta" aria-haspopup="dialog" title="Editar la meta y sus rangos"></button> kcal</span></p>
-          <p class="nu-bal"><b class="num nu-b"></b><span></span></p></div>
-        <div class="nu-g" id="w-nut" role="group" aria-label="Racha de nutrición"><div class="tc-m"></div><div class="nu-gd"><p class="w-n"><b class="num"></b> <span></span></p><p class="w-e"></p><p class="tc-g"><span>Marcha</span><b></b></p><button class="mini w-pv" data-cp="pv" data-v="nut" data-fk="pv-nut" aria-expanded="false">Preview</button></div>
-          <div class="pv-c" hidden><span class="nota">Simular:</span>${[['boost', '100% (Meta exacta)'], ['cruiser', '50% (Rango aceptable)'], ['stalled', '0% (Freno en seco)']].map(([v, t]) => `<button class="mini" data-cp="sim-nut" data-v="${v}" data-fk="sn-${v}">${t}</button>`).join('')}<button class="mini" data-cp="pv" data-v="nut" data-fk="sn-no">Volver al real</button></div></div></div>
+    el.innerHTML = `<section class="cp-s cp-fj" id="fj" data-vista="sem" aria-label="Hoy">
+      <div class="rc-s"><ol class="rc-7" aria-label="Carga de los últimos 7 días"></ol><ol class="rc-l"></ol><div class="rc-h"><p class="rc-x"><b class="num"></b><span></span></p><div class="rc-e"><b></b><p></p></div></div>
+        <div class="rc-v">${seg('fj-vista', [['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']], 'sem', 'Cuánto se ve')}</div>
+        <div class="rc-c"><button class="rc-co" data-cp="fj-lam" data-fk="fj-lam" aria-haspopup="dialog" aria-label="Compartir"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M6 11.500v7.500h12v-7.500"/></svg><span>Compartir</span></button><button data-cp="fj-det" data-fk="fj-det" aria-haspopup="dialog">Detalle<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.500 7.500M9.500 7h7.500v7.500"/></svg></button><button data-cp="fj-prev" data-fk="fj-prev" aria-haspopup="dialog" aria-expanded="false">Preview</button></div></div>
+      <div class="hy-4">
+        <section class="hy hy-nut" id="m7" aria-label="Nutrición y motor"><div class="tc-m"></div><div class="hy-d">${hyCab('Nutrición', 'nut')}
+          <button class="hy-k hy-fm" data-cp="nutri" data-fk="nutri" aria-haspopup="dialog"><span class="hy-kt"><b class="num"></b><span></span></span><canvas class="fm" aria-hidden="true"></canvas></button></div></section>
+        <section class="hy hy-ent" id="hy-ent" aria-label="Entrenamiento">${hyCab('Entrenamiento', 'ent')}<div class="hy-e"><canvas class="br" aria-hidden="true"></canvas><div><p class="hy-v"><b></b></p><p class="hy-n"></p></div></div><div class="hy-b"><button class="btn prim" data-cp="hy-tr" data-fk="hy-tr"></button><button class="btn" data-cp="hy-rut" data-fk="hy-rut">Ver en Rutinas</button></div></section>
+        ${htmlPeso()}
+        <section class="hy hy-pas" id="pas" aria-label="Pasos diarios">${hyCab('Pasos', 'pas')}<p class="hy-k"><b class="num"></b><span></span></p><div class="hy-hu"></div><div class="hy-b"><button class="btn" data-cp="pasos-mas" data-fk="pasos-mas" aria-haspopup="dialog">Ver más</button><button class="btn" data-cp="pasos" data-fk="pasos" aria-haspopup="dialog">Ajustar</button></div></section>
+      </div></section>`;
+    W.nut = new NutritionGaugeWidget($('.tc-m', el), { compacto: true }); W.pas = new StepFootprintWidget($('.hy-hu', el), { meta: metaP(), compacto: true }); W.fue = new FuegoMacros($('.fm', el)); W.bra = new Brazo($('.br', el)); montarForja(el); montarPeso(el);
+    if (ro) ro.observe($('#m6'));
+  },
+  pintar(q) { if (q === 'entra') entradaHoy(); pintarModulos(); pintarForja(); },
+};
+/* cada vez que se entra: el motor parte de 0 y el monito, de la base */
+function entradaHoy(espera) { if (!FJ.w || !FJ.w.mono) return; if (!reducido() && W.nut) { W.nut.fijar(0); W.nut.estado = null; } FJ.w.mono.entrada(espera); }
+let salio = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { salio = Date.now(); return; } if (Date.now() - salio > 15e3 && PEST === 'cuerpo' && SUB === 'hoy' && $('#fj')) { entradaHoy(); pintarModulos(); } });
+
+/* lo que muestra Hoy; «Preview» (FJ.prev) solo cambia esta lectura, nunca los datos */
+const rachaPeso = (k = VER) => rachaDe((x) => dia(x).peso != null, k);
+function hoyEs() {
+  const d = dia(), p = FJ.prev || {}, a = avanceNut(), n = rachaNut(), sim = p.kmh != null, est = sim ? (p.kmh >= 199 ? 'boost' : p.kmh > 0 ? 'cruiser' : 'stalled') : estadoNut(), g = sim ? marcha([0, 1, 4, 8, 15, 22, 31][Math.ceil(p.kmh / 200 * 6)]) : marcha(n), pasos = p.pasos ?? (d.pasos || 0);
+  return { d, est, n, g, kmh: sim ? p.kmh : est === 'boost' ? 200 : d.comidas.length ? a.v : 0, pasos, kg: p.kg ?? pesoAhora() ?? refPeso() ?? 75, tr: 'tr' in p ? p.tr : d.tr, f: clamp(pasos / metaP(), 0, 1) };
+}
+function pintarMono() { if (!FJ.w || !FJ.w.mono) return; const h = hoyEs(); FJ.w.mono.poner({ f: h.f, kmh: h.kmh, marcha: +h.g.g[0] || 0, kg: h.kg, activo: h.tr === 'si' }); if (reducido()) FJ.w.dibujar(); }
+function pintarModulos() {
+  const F = $('#fj'); if (!F || !W.nut) return; const h = hoyEs(), { d } = h, m = macros(d), t = metaDia(), a = avanceNut(), hoy = VER === K_HOY, R = racha();
+  const pon = (k, n) => { const e = $(`[data-r="${k}"]`, F); poneT($('b', e), String(n)); poneT($('span', e), pl(n, 'día', 'días')); };
+  pon('nut', h.n); pon('ent', R.n); pon('pes', rachaPeso()); pon('pas', rachaPasos());
+  W.nut.poner(h.est, { vel: h.kmh, texto: `Marcha ${h.g.g}. ${h.n} ${pl(h.n, 'día', 'días')} de racha. ${diceNut()}` });
+  poneT($('.hy-kt b', F), n0(m.k)); poneT($('.hy-kt span', F), `/ ${n0(t.k)} kcal`);
+  /* el fuego: cada macro llena su parte; dentro de su rango cuenta como completa */
+  { const v = CARRILES.map(([k]) => (d.comidas.length ? (a.N[k].z === 'falta' ? clamp(m[k] / Math.max(1, t[k]), 0, .99) : 1) : 0)), b = $('.hy-fm', F), tx = CARRILES.map(([k, n]) => `${n} ${n0(m[k])} de ${n0(t[k])} g`).join(' · '); W.fue.poner(v); b.title = tx; b.setAttribute('aria-label', `${n0(m.k)} de ${n0(t.k)} kilocalorías. ${tx}. Abrir el detalle de nutrición`); }
+  /* entreno: hecho o no, qué tocaba y cómo marcarlo */
+  const E = $('#hy-ent'), q = tocaEl(VER), hecho = h.tr === 'si', des = h.tr === 'descanso'; E.dataset.e = hecho ? 'si' : des ? 'des' : 'no'; poneT($('.hy-v b', E), hecho ? 'Hecho' : des ? 'Descanso' : esBrasa(VER) ? 'Brasa' : 'Pendiente'); poneT($('.hy-n', E), q.r ? `${q.r.n} · ${hecho && d.min ? d.min : `~${q.r.min}`}\u00a0min` : q.descanso || des ? 'Hoy toca recuperar' : 'Sin rutina asignada');
+  W.bra.poner(hecho);
+  const b = $('[data-cp="hy-tr"]', E); poneT(b, hecho ? 'Editar' : 'Completar'); b.classList.toggle('prim', !hecho);
+  poneT($('.hy-pas .hy-k b', F), n0(h.pasos)); poneT($('.hy-pas .hy-k span', F), `/ ${n0(metaP())}`); W.pas.meta = metaP(); W.pas.poner(h.pasos, { dias: rachaPasos() }); $('.rp-huella', F).setAttribute('aria-label', `Huella: ${Math.round(h.f * 100)} % de la meta de pasos, ${rachaPasos()} ${pl(rachaPasos(), 'día', 'días')} de racha`);
+  if (!M6.edita) pintarPeso(); $('.hy-nut h2', F).textContent = hoy ? 'Nutrición' : `Nutrición · ${dm(VER)}`; pintarMono(); if (panel && $('.nu-det', panel)) pintarNutricion();
+}
+/* el detalle completo de nutrición, en un panel */
+function abrirNutricion() {
+  abrirPanel({ ancla: null, clase: 'cajon nu-p', ancho: 520, titulo: 'Nutrición', html: `<div class="nu-det cp-nut"><div class="cp-cab"><span class="nu-obj"></span></div>
+      <p class="nu-k"><b class="num"></b><span>/ <button class="nu-meta" data-cp="meta" data-fk="meta" aria-haspopup="dialog" title="Editar la meta y sus rangos"></button> kcal</span></p><p class="nu-bal"><b class="num nu-b"></b><span></span></p>
       <div class="nu-l nu-kb" data-k="k" style="--c:var(--marca)"><i role="img"></i></div><p class="nu-dice" aria-live="polite"></p>
       <div class="nu-m">${CARRILES.map(([k, n, , c]) => `<div class="nu-l" data-k="${k}" style="--c:${c}"><span>${n}</span><b></b><i></i></div>`).join('')}</div>
-      <div class="nu-c"><div class="nu-bs" role="group" aria-label="Bloques de comida"></div><button class="mini" data-cp="bloques" data-fk="bloques" aria-haspopup="dialog">Editar comidas / horarios</button></div>
-    </section>
-    <section class="cp-s cp-pas" id="pas" aria-label="Pasos diarios"><div class="pas-i">
-      <div class="w-pas" id="w-pas" role="group" aria-label="Racha de pasos"><div class="rp-m"></div><div class="w-pie"><button class="mini" data-cp="pasos" data-fk="pasos" aria-haspopup="dialog">Ajustar pasos</button><button class="mini w-pv" data-cp="pv" data-v="pas" data-fk="pv-pas" aria-expanded="false">Preview</button></div>
-        <div class="pv-c" hidden><label class="pv-r"><span class="nota">Pasos simulados</span><input type="range" min="0" max="12000" step="50" data-sp aria-label="Pasos simulados"></label>${[['2500', '0% (2.500)'], ['7200', '50% (7.200)'], ['10500', '100% (10.500)']].map(([v, t]) => `<button class="mini" data-cp="sim-pas" data-v="${v}" data-fk="sp-${v}">${t}</button>`).join('')}<button class="mini" data-cp="sim-dia" data-v="1" data-fk="sd-1">+1 día</button><button class="mini" data-cp="sim-dia" data-v="0" data-fk="sd-0">Racha a 0</button><button class="mini" data-cp="pv" data-v="pas" data-fk="sp-no">Volver al real</button></div></div>
-      <div class="pa-s pas-7" role="img" aria-label="Pasos de la semana, en miles"></div></div></section>${htmlPeso()}${htmlForja()}${htmlFuerza()}`;
-    W.nut = new NutritionGaugeWidget($('.tc-m', el), { compacto: true }); W.pasos = new StepFootprintWidget($('.rp-m', el), { meta: metaP() }); montarForja(el); montarFuerza(el); montarAcomodo(el);
-    $('[data-sp]', el).addEventListener('input', (e) => { W.simP = { p: +e.target.value, d: W.simP ? W.simP.d : rachaPasos() }; W.pasos.poner(W.simP.p, { dias: W.simP.d, directo: true }); marcarSim('pas'); });
-    if (ro) { const m = $('#m6'); if (m) ro.observe(m); }
-  },
-  pintar(q) { pintarNutricion(); pintarRachas(q); pintarForja(); pintarFuerza(q); },
-};
+      <h3>Comidas</h3><div class="nu-bs" role="group" aria-label="Bloques de comida"></div><button class="btn" data-cp="bloques" data-fk="bloques" aria-haspopup="dialog">Editar comidas y horarios</button></div>` }); pintarNutricion(); $('.x', panel).focus({ preventScroll: true });
+}
 
 /* ---------- nutrición ---------- */
 function pintarNutricion() {
-  const M = $('#m7'); if (!M) return;
+  const M = panel && $('.nu-det', panel); if (!M) return;
   const d = dia(), m = macros(d), t = metaDia(), g = gastoRef(), o = OBJETIVOS[t.obj], hoy = VER === K_HOY, real = Math.round(m.k - g), a = avanceNut(), tol = t.tol || TOL0;
-  $('.nu-t', M).textContent = hoy ? 'Nutrición' : `Nutrición · ${dm(VER)}`; $('.nu-obj', M).innerHTML = hoy ? seg('objetivo', Object.entries(OBJETIVOS).map(([k, x]) => [k, x.n]), t.obj, 'Objetivo') : `<span class="nota">Objetivo: ${o.n}</span>`;
+  $('.p-cab h2, .p-cab h3', panel) && ($('.p-cab h2, .p-cab h3', panel).textContent = hoy ? 'Nutrición' : `Nutrición · ${dm(VER)}`); $('.nu-obj', M).innerHTML = hoy ? seg('objetivo', Object.entries(OBJETIVOS).map(([k, x]) => [k, x.n]), t.obj, 'Objetivo') : `<span class="nota">Objetivo: ${o.n}</span>`;
   $('.nu-k b', M).textContent = n0(m.k); $('.nu-meta', M).textContent = n0(t.k); $('.nu-meta', M).disabled = !hoy;
   const bal = t.ed ? Math.round((t.k - g) / 10) * 10 : o.bal; $('.nu-b', M).textContent = firmado(bal, n0); $('.nu-bal', M).dataset.obj = t.obj; $('.nu-bal span', M).textContent = `${o.n.toLowerCase()} · gasto ${n0(g)}${real !== bal && d.comidas.length ? ` · ${hoy ? 'hoy vas' : 'ese día'} ${firmado(real, n0)}` : ''}`;
   $('.nu-dice', M).textContent = diceNut(); $('.nu-dice', M).dataset.z = a.pasa.length ? 'pasa' : a.lleno ? 'ok' : '';
@@ -86,20 +117,9 @@ function abrirBloques(ancla) {
   }, cerrar: () => { if (foto() !== antes) avisar('Comidas actualizadas', volver(antes)); } });
 }
 
-/* ---------- rachas de nutrición y pasos ---------- */
-function pintarRachas(q) {
-  if (!W.nut) return; const d = dia(), a = avanceNut(), e = W.simN || estadoNut(), n = W.simN ? (W.simN === 'stalled' ? 0 : rachaNut() + (W.simN === 'cruiser' ? 1 : 0)) : rachaNut(), g = marcha(n), A = $('#w-nut');
-  W.nut.poner(e, { otra: q === 'sim-nut', vel: W.simN ? VEL[W.simN] : d.comidas.length ? a.v : 0, texto: `Marcha ${g.g}. ${n} ${pl(n, 'día', 'días')}. ${W.simN ? '' : diceNut()}` });
-  $('.w-n b', A).textContent = n; $('.w-n span', A).textContent = `${pl(n, 'día', 'días')}`; $('.w-e', A).innerHTML = `<b>${NOMBRE_NUT[e]}</b>${W.simN ? ' simulación' : ''}`; $('.tc-g b', A).textContent = g.g; $('.tc-g', A).dataset.t = g.t || ''; A.dataset.nut = e;
-  W.pasos.meta = metaP(); const sp = W.simP; W.pasos.poner(sp ? sp.p : d.pasos || 0, { dias: sp ? sp.d : rachaPasos() }); $('.pas-7').innerHTML = semPasos(metaP()); if (!sp) $('[data-sp]').value = d.pasos || 0;
-}
-function marcarSim(w) { const s = $(`#w-${w}`), on = !!{ nut: W.simN, pas: W.simP }[w]; s.classList.toggle('sim', on); }
 Object.assign(ACC, {
   meta: (b) => abrirMeta(b), bloques: (b) => abrirBloques(b), comida: (b) => abrirEstacion(b.dataset.b), pasos: () => abrirPasos(),
-  pv: (b) => { const s = $(`#w-${b.dataset.v}`), c = $('.pv-c', s), abre = c.hidden; c.hidden = !abre; $('.w-pv', s).setAttribute('aria-expanded', String(abre)); if (!abre) { W[{ nut: 'simN', pas: 'simP' }[b.dataset.v]] = null; marcarSim(b.dataset.v); pintarRachas(); $('.w-pv', s).focus({ preventScroll: true }); } },
-  'sim-nut': (b) => { W.simN = b.dataset.v; marcarSim('nut'); pintarRachas('sim-nut'); },
-  'sim-pas': (b) => { W.simP = { p: +b.dataset.v, d: W.simP ? W.simP.d : rachaPasos() }; $('[data-sp]').value = b.dataset.v; marcarSim('pas'); pintarRachas(); },
-  'sim-dia': (b) => { const a = W.simP || { p: dia().pasos || 0, d: rachaPasos() }; W.simP = { p: a.p, d: b.dataset.v === '1' ? a.d + 1 : 0 }; marcarSim('pas'); pintarRachas(); },
+  nutri: () => abrirNutricion(), 'hy-rut': () => irSub('rutinas'), 'hy-tr': (b) => { alReal(); if (dia().tr === 'si') abrirSlot(VER, b); else entrenar(); },
 });
 
 /* ---------- ajustar pasos: cifra, meta y la semana ---------- */
@@ -107,185 +127,63 @@ const semPasos = (mt) => semDe(VER).map((k, i) => { const f = k > K_HOY || k < K
 function abrirPasos() {
   const d = dia(), html = () => { const mt = metaP(); return `<form class="cp-form"><div class="fila pa-f"><button type="button" class="btn" data-dp="-500">−500</button><input type="number" inputmode="numeric" min="0" max="80000" name="v" value="${d.pasos || 0}" aria-label="Pasos" data-foco><button type="button" class="btn" data-dp="500">+500</button><button type="button" class="btn" data-dp="1000">+1.000</button></div>
       <label class="g1">Meta diaria<input type="number" inputmode="numeric" min="1000" max="40000" step="500" name="mt" value="${mt}"></label><div class="pa-s" aria-label="Pasos de la semana">${semPasos(mt)}</div><p class="nota">Miles de pasos por día. La racha sigue desde ${n0(mt / 2)} pasos.</p><div class="fila fin"><button class="btn prim">Guardar</button></div></form>`; };
-  abrirPanel({ ancla: $('[data-fk="pasos"]'), ancho: 400, titulo: 'Ajustar pasos', html: html(), montar: (p) => { const f = $('form', p); f.addEventListener('click', (e) => { const b = e.target.closest('[data-dp]'); if (b) f.v.value = clamp((+f.v.value || 0) + +b.dataset.dp, 0, 80000); }); f.addEventListener('submit', (e) => { e.preventDefault(); const v = clamp(Math.round(+f.v.value || 0), 0, 80000), mt = clamp(Math.round((+f.mt.value || 10000) / 100) * 100, 1000, 40000); cerrarPanel(); W.simP = null; marcarSim('pas'); conDeshacer(`Pasos guardados · ${n0(v)}`, () => { d.pasos = v; S.metaPasos = mt; }); }); } });
+  abrirPanel({ ancla: $('[data-fk="pasos"]'), ancho: 400, titulo: 'Ajustar pasos', html: html(), montar: (p) => { const f = $('form', p); f.addEventListener('click', (e) => { const b = e.target.closest('[data-dp]'); if (b) f.v.value = clamp((+f.v.value || 0) + +b.dataset.dp, 0, 80000); }); f.addEventListener('submit', (e) => { e.preventDefault(); const v = clamp(Math.round(+f.v.value || 0), 0, 80000), mt = clamp(Math.round((+f.mt.value || 10000) / 100) * 100, 1000, 40000); cerrarPanel(); alReal(); conDeshacer(`Pasos guardados · ${n0(v)}`, () => { d.pasos = v; S.metaPasos = mt; }); }); } });
 }
 
-/* ============================================================
-   ACOMODAR HOY: cada recuadro se mueve, se agranda y se minimiza. Usa el tablero de Salud (rejilla de 24 × 48);
-   al soltar uno sobre otro se abre espacio o cambian de lugar, y los vecinos llenan el hueco
-   ============================================================ */
-const ANCHO_H = { m7: 10, pas: 5, m6: 5, fj: 10, m1: 8, rut: 8 }, SEP_H = 12;   // columnas mínimas · separación en píxeles
-const PIDE_H = { m7: (w) => (w < 700 ? 362 : 272), pas: (w) => (w < 560 ? 226 : 204), m6: () => 250, fj: (w) => (w < 480 ? 350 : w < 742 ? 300 : 240), m1: (w) => (w < 470 ? 318 : 272), rut: () => 232 };   // alto mínimo según el ancho, en píxeles
-const FL_H = { sube: 'M12 18V7M7 11.500l5-5 5 5', baja: 'M12 6v11M7 12.500l5 5 5-5' };
-function medHoy() { const b = $('#cp-hoy'), H = $('#cuerpo').clientHeight - 2 * SEP_H, W = b.clientWidth; return { H, ux: (W + SEP_H) / 24, uy: (H + SEP_H) / 48 }; }
-const pideFilas = (id, w, m) => Math.ceil((PIDE_H[id](w * m.ux - SEP_H) + SEP_H - 1) / m.uy);
-/* si un recuadro necesita más alto del que hay, el tablero crece y la página baja: nada se corta */
-function altoHoy(L) {
-  const b = $('#cp-hoy'); if (!b) return; if (movil() || !b.offsetParent) { if (movil()) b.style.height = ''; return; } const m = medHoy(); if (m.H < 100) return;
-  b.style.height = `${Math.ceil(Math.max(m.H, ...Object.entries(L).map(([k, r]) => (PIDE_H[k](r.w * m.ux - SEP_H) + SEP_H - 1) / r.h * 48 - SEP_H)))}px`;
-  Object.entries(L).forEach(([k, r]) => { const e = $(`#${k}`); if (e) e.dataset.zona = r.y + r.h / 2 > 24 ? 'abajo' : 'arriba'; });
+/* ---------- «Ver más»: los pasos de los días anteriores, 14 a la vez ---------- */
+function abrirMasPasos(ancla) {
+  let fin = VER, sel = VER; const N = 14;
+  abrirPanel({ ancla, clase: 'fj-pan mp', ancho: 520, titulo: 'Pasos', html: '<div class="mp-c"><p class="mp-n" aria-live="polite"><b class="num"></b><span></span></p><div class="nav"><button data-mp="-14" aria-label="Días anteriores">' + ic('iz') + '</button><button data-mp="14" aria-label="Días siguientes">' + ic('de') + '</button></div></div><div class="mp-g"></div><div class="mp-p"><p></p><button class="btn" data-mp="ir"></button></div>', montar: (p) => {
+    const G = $('.mp-g', p), pinta = () => {
+      const D = dias(suma(fin, 1 - N), fin).map((k) => ({ k, v: k < K_INI || k > K_HOY ? null : k === VER ? hoyEs().pasos : dia(k).pasos || 0 })), mt = metaP(), mx = Math.max(mt * 1.12, ...D.map((d) => d.v || 0)), con = D.filter((d) => d.v !== null);
+      G.style.setProperty('--mt', mt / mx); G.innerHTML = `<i class="mp-m"><span>Meta ${n0(mt)}</span></i>${D.map((d) => `<button data-k="${d.k}" class="${d.v === null ? 'nada' : d.v >= mt ? 'max' : ''}" aria-pressed="${d.k === sel}"${d.v === null ? ' disabled' : ''} aria-label="${dm(d.k)}: ${d.v === null ? 'sin registro' : n0(d.v) + ' pasos'}"><i style="--h:${(d.v || 0) / mx}"></i><span>${LETRA[fecha(d.k).getDay()]}<b>${+d.k.slice(8)}</b></span></button>`).join('')}`;
+      poneT($('.mp-p p', p), con.length ? `Promedio ${n0(prom(con.map((d) => d.v)))} · ${con.filter((d) => d.v >= mt).length} de ${con.length} días en la meta` : 'Sin registro en estos días'); $('[data-mp="-14"]', p).disabled = suma(fin, -N) < K_INI; $('[data-mp="14"]', p).disabled = fin >= K_HOY; dice();
+    }, dice = () => { const v = sel === VER ? hoyEs().pasos : dia(sel).pasos || 0; poneT($('.mp-n b', p), n0(v)); poneT($('.mp-n span', p), `${sel === K_HOY ? 'hoy' : `${DSEM[fecha(sel).getDay()].toLowerCase()} ${dm(sel)}`}`); $$('.mp-g button', p).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === sel))); const b = $('[data-mp="ir"]', p); b.hidden = sel === VER; poneT(b, 'Ir a ese día'); };
+    p.addEventListener('click', (e) => { const k = e.target.closest('.mp-g button'), b = e.target.closest('[data-mp]'); if (k) { sel = k.dataset.k; dice(); return; } if (!b) return; if (b.dataset.mp === 'ir') { cerrarPanel(); irDia(sel); return; } fin = suma(fin, +b.dataset.mp); if (fin > K_HOY) fin = K_HOY; pinta(); });
+    pinta(); if (!reducido()) $$('.mp-g button > i', p).forEach((n, i) => n.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 260, delay: i * 12, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }));
+  } });
 }
-AL_CAMBIAR.cuerpo = () => { if (PEST === 'cuerpo' && SUB === 'hoy') altoHoy(LAY()); };
-const cabeHoy = (id, c, m, o) => c.x >= 0 && c.y >= 0 && c.x + c.w <= 24 && c.y + c.h <= 48 && ((c.w >= ANCHO_H[id] && c.h >= pideFilas(id, c.w, m)) || !!(o && c.w >= o.w && c.h >= o.h));
-const sinChoques = (L) => { const ks = Object.keys(L); return ks.every((a, i) => ks.slice(i + 1).every((b) => !choca(L[a], L[b]))); };
-const lleno = (L) => sinChoques(L) && Object.values(L).reduce((s, r) => s + r.w * r.h, 0) === 1152;
-const sirveHoy = (L, m) => !!L && lleno(L) && Object.keys(L).every((k) => (m ? cabeHoy(k, L[k], m) : L[k].w >= ANCHO_H[k] && L[k].h > 2));
-const igualDis = (A, B) => { const a = Object.keys(A), b = Object.keys(B); return a.length === b.length && a.every((k) => B[k] && ['x', 'y', 'w', 'h'].every((q) => A[k][q] === B[k][q])); };
-/* al irse uno, sus vecinos de fila (si no hay, de columna) se reparten su espacio según su tamaño */
-function sacarHoy(L, id) {
-  const A = L[id]; delete L[id];
-  for (const [p, l, q, n] of [['x', 'w', 'y', 'h'], ['y', 'h', 'x', 'w']]) {
-    const f = Object.keys(L).filter((k) => L[k][q] === A[q] && L[k][n] === A[n]).sort((a, b) => L[a][p] - L[b][p]), T = { ...L, [id]: A }, g = [...f, id].sort((a, b) => T[a][p] - T[b][p]); let a = g.indexOf(id), b = a; while (a > 0 && T[g[a - 1]][p] + T[g[a - 1]][l] === T[g[a]][p]) a--; while (b < g.length - 1 && T[g[b]][p] + T[g[b]][l] === T[g[b + 1]][p]) b++;
-    const run = g.slice(a, b + 1), r = run.filter((k) => k !== id); if (!r.length) continue; const s = r.reduce((v, k) => v + L[k][l], 0), t = s + A[l]; let x = T[run[0]][p], ac = 0; const x0 = x; r.forEach((k, i) => { ac += L[k][l]; const fin = i === r.length - 1 ? x0 + t : x0 + Math.round(t * ac / s); L[k][p] = x; L[k][l] = fin - x; x = fin; }); return L;
-  }
-  rellenar(L); if (Object.keys(L).length && !lleno(L)) { const c = copia(L); c[id] = A; const N = planHoy(c, Object.keys(L)); if (N) Object.keys(L).forEach((k) => { L[k] = N[k]; }); }
-  return L;
-}
-/* cuando correr a los vecinos no alcanza: de todos los tableros posibles por filas o por columnas, el más parecido al de ahora.
-   Con «p», el recuadro que se mueve («id») tiene que quedar bajo el puntero */
-const PLANES = { k: '', l: [] };
-function repartir(total, minimos, pesos) {   // cada uno su mínimo y lo que sobra según el peso; si no alcanza, proporcional al mínimo
-  const sm = minimos.reduce((s, v) => s + v, 0), sp = pesos.reduce((s, v) => s + v, 0) || 1, sobra = total - sm; let ac = 0, antes = 0;
-  return minimos.map((v, i) => { ac += sobra >= 0 ? v + sobra * pesos[i] / sp : total * v / sm; const x = i === minimos.length - 1 ? total : Math.round(ac), w = x - antes; antes = x; return w; });
-}
-/* «fijo» = [recuadro, 'w' o 'h', cuánto]: ese queda con ese tamaño exacto */
-function planesHoy(base, ids, fijo) {
-  const m = medHoy(), fi = (k, l) => (fijo && fijo[0] === k && fijo[1] === l ? fijo[2] : 0), clave = ids.join() + (fijo || '') + JSON.stringify(base) + Math.round(m.ux * 10) + Math.round(m.uy * 10); if (PLANES.k === clave) return PLANES.l;
-  const todos = [], de = (k) => base[k] || BASE.cuerpo[k], an0 = (k) => Math.max(ANCHO_H[k], fi(k, 'w')), al0 = (k, w) => Math.max(pideFilas(k, w, m), fi(k, 'h')), pw = (k) => (fi(k, 'w') ? .001 : Math.max(0, de(k).w - ANCHO_H[k]) + 1), ph = (q, p) => (q.some((k) => fi(k, 'h')) ? .001 : Math.max(0, Math.max(...q.map((k) => de(k).h)) - p) + 1), perm = (q, v) => (q.length ? q.flatMap((k, i) => perm([...q.slice(0, i), ...q.slice(i + 1)], [...v, k])) : [v]);
-  /* con seis recuadros son miles de tableros: lo que pide cada grupo se calcula una sola vez */
-  const M1 = new Map(), M2 = new Map(), una = (M, c, f) => { let v = M.get(c); if (v === undefined) M.set(c, v = f()); return v; };
-  const fila = (q) => una(M1, q.join(), () => { if (q.reduce((t, k) => t + an0(k), 0) > 24) return null; const an = repartir(24, q.map(an0), q.map(pw)), pide = Math.max(...q.map((k, j) => al0(k, an[j]))); return { an, pide, ph: ph(q, pide) }; });
-  const colu = (q, w) => una(M2, `${q.join()} ${w}`, () => { const pide = q.map((k) => al0(k, w)); return { al: repartir(48, pide, q.map((k, j) => ph([k], pide[j]))), cabe: pide.reduce((t, v) => t + v, 0) <= 48 }; });
-  for (const o of perm(ids, [])) for (let c = 0; c < 1 << (ids.length - 1); c++) {
-    const g = [[o[0]]]; for (let i = 1; i < o.length; i++) { if (c >> (i - 1) & 1) g.push([o[i]]); else g[g.length - 1].push(o[i]); }
-    for (const filas of g.length === 1 ? [true] : [true, false]) {
-      const L = {}; let cabe = true, y = 0, x = 0;
-      if (filas) {
-        const f = g.map(fila); if (f.includes(null)) continue;
-        const pide = f.map((v) => v.pide); cabe = pide.reduce((t, v) => t + v, 0) <= 48; const al = repartir(48, pide, f.map((v) => v.ph));
-        g.forEach((q, i) => { x = 0; q.forEach((k, j) => { L[k] = { x, y, w: f[i].an[j], h: al[i] }; x += f[i].an[j]; }); y += al[i]; });
-      } else {
-        const mn = g.map((q) => Math.max(...q.map(an0))); if (mn.reduce((t, v) => t + v, 0) > 24) continue; const an = repartir(24, mn, g.map((q, i) => (q.some((k) => fi(k, 'w')) ? .001 : Math.max(0, Math.max(...q.map((k) => de(k).w)) - mn[i]) + 1)));
-        g.forEach((q, i) => { const { al, cabe: si } = colu(q, an[i]); if (!si) cabe = false; y = 0; q.forEach((k, j) => { L[k] = { x, y, w: an[i], h: al[j] }; y += al[j]; }); x += an[i]; });
-      }
-      todos.push({ L, cabe });
+ACC['pasos-mas'] = (b) => abrirMasPasos(b);
+
+/* ---------- el fuego de los macros: la misma llama «Píxel» de Planes de comida (evolucion.js), pero repartida en tres colores. La izquierda es la proteína; el centro, los carbos; la derecha, las grasas.
+   Cada parte se enciende de abajo hacia arriba según cuánto se completó; lo que falta queda apagado, en gris ---------- */
+const FM_C = { p: ['#5c0f2e', '#b81f55', '#ff4a7f', '#ffb3c8'], c: ['#0c3560', '#1667b5', '#35a8ff', '#b5e1ff'], f: ['#5e4700', '#b88c00', '#ffd02e', '#fff0b0'], x: ['#1d2128', '#262b33', '#30363f', '#3a414b'] };
+const fmH = (x, y) => { const f = (v) => v - Math.floor(v); let a = f(x * .1031), b = f(y * .1130); const d = a * (b + 33.33) + b * (a + 33.33); a += d; b += d; return f((a + b) * a * 7.13 + b * 3.7); };
+const fmN = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = suave(x - i), v = suave(y - j); return mezcla(mezcla(fmH(i, j), fmH(i + 1, j), u), mezcla(fmH(i, j + 1), fmH(i + 1, j + 1), u), v); };
+const fmB = (x, y) => fmN(x, y) * .55 + fmN(x * 2.03 + 7.1, y * 2.03 + 7.1) * .28 + fmN(x * 4.1 + 3.7, y * 4.1 + 3.7) * .17;
+class FuegoMacros {
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.v = [0, 0, 0]; this.m = [0, 0, 0]; this.t = 11; this.ac = 1; this.col = Object.fromEntries(Object.entries(FM_C).map(([k, L]) => [k, L.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))])); cv.width = 23; cv.height = 28; if (io) io.observe(cv); this.f = (t, dt) => this.cuadro(dt); }
+  poner(m) { this.m = m; if (reducido()) { this.v = [...m]; this.dibujar(); return; } if (this.ac >= 1) this.dibujar(); LATEN.add(this.f); arrancar(); }
+  cuadro(dt) { if (!this.cv.isConnected) { LATEN.delete(this.f); return; } this.t += dt; this.v = this.v.map((x, i) => x + (this.m[i] - x) * (1 - Math.exp(-dt * 3.4))); this.ac += dt; if (this.ac < 1 / 14 || !seVe(this.cv) || !this.cv.offsetParent) return; this.ac = 0; this.dibujar(); }
+  dibujar() {
+    const { g, col, v } = this, W = 23, H = 28, base = 3, t = Math.floor(this.t * 14) / 14, D = g.createImageData(W, H), c = 4, tot = prom(v), w = 64 + 12 * tot, h = 94 + 10 * tot, s = 2;
+    const pon = (x, y, q, a = 255) => { if (x < 0 || x >= W || y < 0 || y >= H) return; const i = ((H - 1 - y) * W + x) * 4; D.data[i] = q[0]; D.data[i + 1] = q[1]; D.data[i + 2] = q[2]; D.data[i + 3] = a; };
+    for (let j = 0; j < H - base; j++) for (let i = 0; i < W; i++) {
+      const x = (i - 11) * c, y = j * c, b = y / h, kx = x / w, ky = y / w, k = clamp(b / .85, 0, 1), e = k * k * (3 - 2 * k), A = fmB(kx * 1.5 + s, ky * 1.25 - t * 1.45) - .5, B2 = fmN(s * 3 + t * .5, ky * .6 - t * .85) - .5, u = x / (w * .5) + (A * 1.7 + B2 * 1.2) * e, al = .74 + .5 * fmN(kx * 2.1 + s * 5, t * 1.25), z = b / al, er = fmB(kx * 2.7 + s * 2, ky * 1.5 - t * 2.2), le = 2.1 * Math.max(z + .06, 0) ** .38 * Math.max(1 - z, 0) ** 1.2 - Math.abs(u) + .16 - er * (.22 + z * .95); if (le <= .03) continue;
+      /* a qué macro le toca esta parte: el límite entre colores ondula con la llama; arriba se angosta con ella */
+      const an = Math.max(.25, 2.1 * Math.max(z + .06, 0) ** .38 * Math.max(1 - z, 0) ** 1.2), q = u / an + (A * .5), m = q < -.27 ? 0 : q < .27 ? 1 : 2, on = v[m] > .015 && (v[m] >= .995 || b < v[m] * .8 + A * .16), te = clamp(Math.floor((le * 1.05 + .22 * (1 - z)) * 2.9), 0, 3); pon(i, j + base, on ? col['pcf'[m]][te] : col.x[te], on ? 255 : 210);
     }
+    for (let i = -7; i <= 7; i++) for (let j = 0; j < 2; j++) { const lw = 6 + (j ? 0 : 1); if (Math.abs(i) > lw) continue; const pt = Math.abs(i) >= lw, br = tot > .02 && !pt && fmH(i + 40, j + Math.floor(t * 3)) > .62; pon(11 + i, 1 + j, br ? [150, 60, 40] : pt ? [140, 97, 64] : (i + j + 30) % 3 < 1 ? [59, 36, 31] : [84, 51, 38]); }
+    g.putImageData(D, 0, 0);
   }
-  PLANES.k = clave; PLANES.l = todos; return todos;
 }
-function planHoy(base, ids, id, p) {
-  let mejor = null, min = Infinity; const cx = (q) => q.x + q.w / 2, cy = (q) => (q.y + q.h / 2) / 2;   // dos filas de la rejilla pesan como una columna
-  for (const { L, cabe } of planesHoy(base, ids)) {
-    let d = cabe ? 0 : 60; if (p) { const q = L[id]; if (p.x < q.x || p.x >= q.x + q.w || p.y < q.y || p.y >= q.y + q.h) continue; d += Math.abs(cx(q) - p.x) + Math.abs(cy(q) - p.y / 2); }
-    for (const k of ids) { if (p && k === id) continue; const a = base[k] || BASE.cuerpo[k], q = L[k]; d += 2 * (Math.abs(cx(q) - cx(a)) + Math.abs(cy(q) - cy(a))) + Math.abs(q.w - a.w) / 2 + Math.abs(q.h - a.h) / 4; if (d >= min) break; }
-    if (d < min) { min = d; mejor = L; }
+
+/* ---------- el brazo: entrenó, levanta la mancuerna; no entrenó, queda en el suelo. Se arma con cápsulas y se pasa a puntos, igual que el monito ---------- */
+class Brazo {
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.e = 0; this.on = null; this.rep = 0; this.f = (t, dt) => this.cuadro(dt); if (ro && !this.ro) { this.ro = new ResizeObserver(() => this.dibujar()); this.ro.observe(cv); } }
+  poner(on) { if (on === this.on) return; const nace = this.on === null; this.on = on; if (reducido() || (nace && !on)) { this.e = on ? 1 : 0; this.dibujar(); return; } this.rep = 0; this.t = 0; LATEN.add(this.f); arrancar(); }
+  /* al completar: la toma del suelo, la sube, hace una repetición más y se queda arriba. Al deshacer, la deja */
+  cuadro(dt) { if (!this.cv.isConnected) { LATEN.delete(this.f); return; } this.t += dt; const u = this.t, k = (a, b) => suave(clamp((u - a) / (b - a), 0, 1)); this.e = this.on ? .34 * k(0, .3) + .66 * k(.3, .85) - .5 * k(1, 1.35) + .5 * k(1.35, 1.85) : Math.min(this.e, 1 - .66 * k(0, .5) - .34 * k(.5, .8)); if (u > (this.on ? 1.9 : .85)) { this.e = this.on ? 1 : 0; LATEN.delete(this.f); } this.dibujar(); }
+  dibujar() {
+    const W = this.cv.clientWidth, H = this.cv.clientHeight; if (!W || !H) return; const r = Math.min(3, (devicePixelRatio || 1) * (typeof Z === 'number' ? Z : 1)), g = this.g, cw = Math.round(W * r), ch = Math.round(H * r); if (this.cv.width !== cw || this.cv.height !== ch) { this.cv.width = cw; this.cv.height = ch; }
+    const e = this.e, a = clamp(e / .34, 0, 1), b = clamp((e - .34) / .66, 0, 1), m = (p, q, s) => p.map((v, i) => mezcla(mezcla(v, q[i], a), s[i], b)), S = m([10, 6], [13, 10], [7, 21.500]), M = m([13.500, 29], [30.500, 31], [26, 9.500]), P = b > 0 ? M : [30.500, 31]; if (b > 0) M[0] += Math.sin(b * Math.PI) * 5;
+    const l = 13.800, dx = M[0] - S[0], dy = M[1] - S[1], d = Math.min(Math.hypot(dx, dy) || .01, l * 1.99), h = Math.sqrt(Math.max(0, l * l - d * d / 4)), C = [(S[0] + M[0]) / 2 - dy / d * h, (S[1] + M[1]) / 2 + dx / d * h], L = [], cap = (p, q, r1, r2, c) => L.push([p[0], p[1], q[0], q[1], r1, r2, c]), en = (p, q, t) => [mezcla(p[0], q[0], t), mezcla(p[1], q[1], t)];
+    /* discos de atrás hacia adelante; el agarre queda dentro de la mano */
+    cap([1.500, 36.300], [43, 36.300], .5, .5, 'suelo'); cap([P[0] - 9, P[1]], [P[0] + 9, P[1]], 1.05, 1.05, 'barra'); [-1, 1].forEach((s) => { cap([P[0] + s * 6.300, P[1] - 2.900], [P[0] + s * 6.300, P[1] + 2.900], 1.700, 1.700, 'disco'); cap([P[0] + s * 9.300, P[1] - 1.700], [P[0] + s * 9.300, P[1] + 1.700], 1.450, 1.450, 'disco2'); });
+    cap(S, C, 4, 3.200, 'piel'); const nx = (C[1] - S[1]) / l, ny = -(C[0] - S[0]) / l, mu = 1.600 + 2.900 * b, B = en(S, C, .52); cap([B[0] + nx * mu * .62 - (C[0] - S[0]) * .12, B[1] + ny * mu * .62 - (C[1] - S[1]) * .12], [B[0] + nx * mu * .62 + (C[0] - S[0]) * .12, B[1] + ny * mu * .62 + (C[1] - S[1]) * .12], 3.200 + 1.100 * b, 3.200 + 1.100 * b, 'piel');
+    cap(C, M, 3.700, 2.500, 'piel'); const an = en(C, M, .3); cap(an, en(C, M, .5), 3.600, 3.100, 'piel'); cap([M[0] - 1.300, M[1]], [M[0] + 1.300, M[1]], 2.700, 2.700, 'mano'); cap([S[0] - 5, S[1] + 1.500], en(S, C, .16), 5.200, 4.500, 'manga'); cap([S[0] + (C[0] - S[0]) * .3 - nx * -3.600, S[1] + (C[1] - S[1]) * .3 - ny * -3.600], [S[0] + (C[0] - S[0]) * .3 - nx * 3.600, S[1] + (C[1] - S[1]) * .3 - ny * 3.600], .800, .800, 'puno');
+    [-1.900, 0, 1.900].forEach((x) => cap([M[0] + x, M[1] - 1.200], [M[0] + x, M[1] + 1], .850, .850, 'dedo'));
+    const q = 1.080, k = Math.min(W / 45, H / 38), ox = (W - 45 * k) / 2, oy = H - 38 * k, COL = { piel: [.79, .54, .38], mano: [.88, .65, .49], manga: [.894, .341, .239], puno: [1, .69, .4], dedo: [1, .8, .64], barra: [.62, .67, .74], disco: [.36, .56, 1], disco2: [.23, .4, .85], suelo: [.36, .4, .46] }; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    for (let y = 0; y < 38; y += q) for (let x = 0; x < 45; x += q) for (let i = L.length - 1; i >= 0; i--) { const o = L[i], vx = o[2] - o[0], vy = o[3] - o[1], D2 = vx * vx + vy * vy, u = D2 ? clamp(((x - o[0]) * vx + (y - o[1]) * vy) / D2, 0, 1) : 0, A = x - o[0] - vx * u, E = y - o[1] - vy * u, ra = o[4] + (o[5] - o[4]) * u; if (A * A + E * E <= ra * ra) { const lu = .9 - .24 * E / ra - .14 * A / ra; g.fillStyle = `rgb(${COL[o[6]].map((v) => Math.round(Math.min(1, v * lu) * 255)).join()})`; g.beginPath(); g.arc(ox + x * k, oy + y * k, q * k * .47, 0, 7); g.fill(); break; } }
   }
-  return mejor && copia(mejor);
-}
-/* el tablero más parecido donde «id» alcanza (casi) el tamaño que se le está pidiendo */
-function planMayor(base, id, l, pide, tiene) {
-  let mejor = null, min = Infinity; const o = base[id], ids = Object.keys(base), esc = l === 'w' ? 1 : .5;
-  for (const { L, cabe } of planesHoy(base, ids, [id, l, pide])) {
-    const q = L[id]; if (!cabe || Math.abs(q[l] - pide) >= Math.abs(tiene - pide)) continue; let d = 14 * esc * Math.abs(q[l] - pide) + 3 * Math.abs(q.x - o.x) + 1.5 * Math.abs(q.y - o.y) + (l === 'w' ? Math.abs(q.h - o.h) / 2 : Math.abs(q.w - o.w));
-    for (const k of ids) { if (k === id) continue; const a = base[k], r = L[k]; d += Math.abs(r.x - a.x) + Math.abs(r.y - a.y) / 2 + Math.abs(r.w - a.w) / 2 + Math.abs(r.h - a.h) / 4; if (d >= min) break; }
-    if (d < min) { min = d; mejor = L; }
-  }
-  return mejor && copia(mejor);
-}
-/* poner «id» en la misma fila (o columna) que «t», antes o después; si ya estaba ahí solo cambia el orden, si no, los demás se achican parejo */
-function enTira(base, id, t, antes, eje, m) {
-  const [p, l, q, n] = eje === 'x' ? ['x', 'w', 'y', 'h'] : ['y', 'h', 'x', 'w'];
-  const tira = (L) => { const T = L[t], f = Object.keys(L).filter((k) => L[k][q] === T[q] && L[k][n] === T[n]).sort((a, b) => L[a][p] - L[b][p]); let a = f.indexOf(t), b = a; while (a > 0 && L[f[a - 1]][p] + L[f[a - 1]][l] === L[f[a]][p]) a--; while (b < f.length - 1 && L[f[b]][p] + L[f[b]][l] === L[f[b + 1]][p]) b++; return f.slice(a, b + 1); };
-  const pon = (L, orden, largo) => { let x = Math.min(...orden.filter((k) => L[k]).map((k) => L[k][p])); const T = L[t], z = { [q]: T[q], [n]: T[n] }, R = copia(L); orden.forEach((k) => { R[k] = { ...z, [p]: x, [l]: largo[k] }; x += largo[k]; }); return R; };
-  const meter = (f) => { const o = f.filter((k) => k !== id); o.splice(o.indexOf(t) + (antes ? 0 : 1), 0, id); return o; };
-  const f0 = base[id] ? tira(base) : []; if (f0.includes(id)) return pon(base, meter(f0), Object.fromEntries(f0.map((k) => [k, base[k][l]])));
-  const L = copia(base), quiere = (base[id] || BASE.cuerpo[id])[l]; if (base[id]) sacarHoy(L, id);
-  const f = tira(L), min = (k) => (eje === 'x' ? ANCHO_H[k] : m ? pideFilas(k, L[t].w, m) : 12), holg = f.map((k) => Math.max(0, L[k][l] - min(k))), tot = holg.reduce((s, v) => s + v, 0), pide = Math.min(quiere, tot); if (pide < min(id)) return null;
-  const largo = {}; let falta = pide; f.forEach((k, i) => { const r = Math.min(falta, Math.floor(pide * holg[i] / tot)); largo[k] = L[k][l] - r; falta -= r; }); f.forEach((k) => { const r = Math.min(falta, largo[k] - min(k)); largo[k] -= r; falta -= r; });
-  largo[id] = pide; return pon(L, meter(f), largo);
-}
-/* soltar «id» en el punto (x, y) de la rejilla: al centro de otro, cambian de lugar; cerca de un borde, entra por ese lado */
-function soltarHoy(base, id, x, y) {
-  const m = medHoy(), A = base[id], t = Object.keys(base).find((k) => x >= base[k].x && x < base[k].x + base[k].w && y >= base[k].y && y < base[k].y + base[k].h); if (t === id) return base;
-  if (!t) return null;
-  const T = base[t], fx = (x - T.x) / T.w, fy = (y - T.y) / T.h, an = T.w * m.ux, al = T.h * m.uy;
-  const lados = [['x', true, fx * an], ['x', false, (1 - fx) * an], ['y', true, fy * al], ['y', false, (1 - fy) * al]].sort((a, b) => a[2] - b[2]), centro = lados[0][2] > Math.min(an, al) * .28;
-  const cambio = () => { const L = copia(base); L[id] = { ...T }; L[t] = { ...A }; return L; }, por = lados.map(([e, a]) => (q) => enTira(base, id, t, a, e, q)), lista = centro ? [cambio, ...por] : [por[0], cambio, ...por.slice(1)];
-  for (const f of lista) { const L = f(m); if (L && sirveHoy(rellenar(L), m)) return L; }
-  return planHoy(base, Object.keys(base), id, { x, y });
-}
-/* agrandar o achicar: se mueve la línea completa entre recuadros, así nunca queda un hueco. El vecino cede hasta su mínimo y, si no le alcanza, empuja al que sigue */
-function correrLinea(base, id, eje, fin, d, m, hondo = 0) {
-  const [p, l, q, n] = eje === 'x' ? ['x', 'w', 'y', 'h'] : ['y', 'h', 'x', 'w'], e = fin ? base[id][p] + base[id][l] : base[id][p], tope = eje === 'x' ? 24 : 48; if (e <= 0 || e >= tope || hondo > 4) return null;
-  const A = new Set(), B = new Set(); (fin ? A : B).add(id); const toca = (a, b) => base[a][q] < base[b][q] + base[b][n] && base[b][q] < base[a][q] + base[a][n];
-  for (let sigue = true; sigue;) { sigue = false; for (const k of Object.keys(base)) { const r = base[k]; if (r[p] + r[l] === e && !A.has(k) && [...B].some((b) => toca(k, b))) { A.add(k); sigue = true; } if (r[p] === e && !B.has(k) && [...A].some((a) => toca(k, a))) { B.add(k); sigue = true; } } }
-  let L = copia(base); const min = (k) => Math.min(base[k][l], eje === 'x' ? ANCHO_H[k] : pideFilas(k, base[k].w, m)), cede = d > 0 ? B : A;
-  for (const k of cede) { const falta = min(k) + Math.abs(d) - L[k][l]; if (falta > 0) { L = correrLinea(L, k, eje, d > 0, Math.sign(d) * falta, m, hondo + 1); if (!L) return null; } }
-  A.forEach((k) => { L[k][l] += d; }); B.forEach((k) => { L[k][p] += d; L[k][l] -= d; });
-  if (eje === 'x' && !m.suelto) for (const k of Object.keys(L)) { const falta = pideFilas(k, L[k].w, m) - L[k].h; if (falta > 0 && L[k].w !== base[k].w && falta > pideFilas(k, base[k].w, m) - base[k].h) { L = correrLinea(L, k, 'y', true, falta, m, hondo + 1) || correrLinea(L, k, 'y', false, -falta, m, hondo + 1); if (!L) return null; } }   // al angostarse puede pedir más alto
-  return lleno(L) && Object.values(L).every((r) => r.w > 0 && r.h > 0) ? L : null;
-}
-function estirarHoy(base, id, modo, dx, dy) {
-  const b = $('#cp-hoy'), m = { ...medHoy(), uy: (b.offsetHeight + SEP_H) / 48 }; let L = base;
-  for (const [eje, d, fin] of [modo.includes('d') && ['x', dx, true], modo.includes('i') && ['x', dx, false], modo.includes('b') && ['y', dy, true], modo.includes('a') && ['y', dy, false]].filter(Boolean)) {
-    const L0 = L, o = L[id], alFinal = eje === 'x' ? o.x + o.w === 24 : o.y + o.h === 48, orilla = fin ? alFinal : (eje === 'x' ? o.x : o.y) === 0;   // en la orilla del tablero no hay línea que mover: cambia por el otro lado
-    for (let v = d; v; v -= Math.sign(v)) { const N = correrLinea(L, id, eje, orilla ? !fin : fin, orilla ? -v : v, m); if (N) { L = N; break; } }
-    /* los vecinos ya no pueden achicarse más: si se sigue agrandando, se cambian de lugar */
-    const l = eje === 'x' ? 'w' : 'h', pide = Math.min(eje === 'x' ? 24 : 48, o[l] + (fin ? d : -d)), falta = pide - L[id][l]; if (pide > o[l] && falta >= (eje === 'x' ? 1 : 3)) L = planMayor(base, id, l, pide, L[id][l]) || L;
-    /* el tablero ya es más alto que la pantalla (seis recuadros): el ancho se respeta igual y el tablero crece lo que haga falta */
-    if (eje === 'x' && L[id].w !== pide && b.offsetHeight > m.H + 1) for (let v = d; v; v -= Math.sign(v)) { const N = correrLinea(L0, id, eje, orilla ? !fin : fin, orilla ? -v : v, { ...m, suelto: true }); if (N) { if (Math.abs(N[id].w - pide) < Math.abs(L[id].w - pide)) L = N; break; } }
-  }
-  return L;
-}
-/* traer de vuelta uno minimizado: si nada cambió, queda todo como estaba; si no, entra lo más cerca posible de su lugar */
-function volverHoy(L, id, r) {
-  if (r && r.luego && r.antes && igualDis(L, r.luego)) return copia(r.antes); if (!Object.keys(L).length) return { [id]: { x: 0, y: 0, w: 24, h: 48 } };
-  const o = r || BASE.cuerpo[id], m = medHoy(), dist = (N) => ['x', 'y', 'w', 'h'].reduce((s, q) => s + Math.abs(N[id][q] - o[q]), 0);
-  { const q = m, op = Object.keys(L).flatMap((t) => [['x', true], ['x', false], ['y', true], ['y', false]].map(([e, a]) => { const N = enTira(L, id, t, a, e, q); return N && rellenar(N); })).filter((N) => sirveHoy(N, q)).sort((a, b) => dist(a) - dist(b)); if (op.length) return op[0]; }
-  return planHoy({ ...L, [id]: o }, [...Object.keys(L), id]);
-}
-/* teléfono: el orden de la hoja */
-const ordenDe = () => { const v = PESTANAS.cuerpo.ids; return [...(DIS.orden || ['m7', 'fj', 'pas', 'm6', 'm1']).filter((k) => v.includes(k)), ...v.filter((k) => !(DIS.orden || DE_CUERPO).includes(k))]; };
-function ordenHoy() {
-  const o = ordenDe(), v = o.filter((k) => !minimizado(k)); o.forEach((k, i) => { const e = $(`#${k}`); if (!e) return; e.style.order = i; const a = $('[data-cp="mod-sube"]', e), b = $('[data-cp="mod-baja"]', e); if (a) { a.disabled = v[0] === k; b.disabled = v[v.length - 1] === k; } });
-}
-function correrHoy(b, d) {
-  const id = b.closest('.cp-s').id, o = ordenDe(), v = o.filter((k) => !minimizado(k)), j = v[v.indexOf(id) + d]; if (!j) return;
-  const a = $(`#${id}`), z = $(`#${j}`), ra = a.getBoundingClientRect(), rz = z.getBoundingClientRect(), i1 = o.indexOf(id), i2 = o.indexOf(j); [o[i1], o[i2]] = [o[i2], o[i1]]; DIS.orden = o; guardarDis(); ordenHoy();
-  scrollBy(0, a.getBoundingClientRect().top - ra.top); const n = a.getBoundingClientRect(), y = z.getBoundingClientRect();   // el que se mueve queda bajo el dedo y el otro pasa al lado
-  if (!reducido()) { z.animate([{ transform: `translateY(${rz.top - y.top}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); a.animate([{ transform: `translateY(${ra.top - n.top}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
-  anunciar(`${NOMBRES[id]}: lugar ${v.indexOf(id) + d + 1} de ${v.length}`); if (b.disabled) $(`.min-m`, a).focus({ preventScroll: true });
-}
-Object.assign(ACC, { 'mod-sube': (b) => correrHoy(b, -1), 'mod-baja': (b) => correrHoy(b, 1) });
-function verAcomodo() { const h = $('#cp-hoy'); if (!h || !$('#m7', h)) return; CON_RUT = !!DIS.rut; [...DE_CUERPO, 'rut'].forEach((id) => { $(`#${id}`).hidden = minimizado(id) || (id === 'rut' && !CON_RUT); }); ordenHoy(); aplicarDis(DIS.cuerpo, true); vacioTab(); }
-function montarAcomodo(el) {
-  const fl = (q, id, t) => `<button class="ord-m" data-cp="mod-${q}" data-fk="${q}-${id}" aria-label="${t} ${NOMBRES[id]}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${FL_H[q]}"/></svg></button>`;
-  [...DE_CUERPO, 'rut'].forEach((id) => $(`#${id}`, el).insertAdjacentHTML('beforeend', `<div class="mando-m"><button class="asa-m" data-mueve="${id}" data-fk="asa-${id}" aria-label="Mover ${NOMBRES[id]}. Flechas: mover; Mayúscula y flechas: cambiar tamaño" title="Arrastra para mover"><i></i></button>${fl('sube', id, 'Subir')}${fl('baja', id, 'Bajar')}<button class="min-m" data-acc="minimizar" data-id="${id}" data-fk="min-${id}" aria-label="Minimizar ${NOMBRES[id]}" title="Minimizar">${ICO_MIN}</button></div>${['i', 'd', 'a', 'b', 'db'].map((q) => `<span class="tir tir-${q}" data-tira="${q}" aria-hidden="true"></span>`).join('')}`));
-  el.insertAdjacentHTML('beforeend', '<p class="vacio-tab" hidden></p>'); verAcomodo(); if (el.dataset.aco) return; el.dataset.aco = '1'; if (ro) ro.observe($('#cuerpo'));
-  el.addEventListener('pointerdown', (e) => {
-    const asa = e.target.closest('.asa-m, .tir'); if (!asa || movil() || e.button) return; e.preventDefault(); if (panel) cerrarPanel(true);
-    const m = asa.closest('.cp-s'), id = m.id, modo = asa.dataset.tira || 'm', base = copia(DIS.cuerpo), cu = $('#cuerpo'), x0 = e.clientX, y0 = e.clientY + cu.scrollTop * Z; let ultimo = base, fan = null;
-    document.body.classList.add('arrastrando', `c-${{ m: 'mueve', i: 'd', a: 'b' }[modo] || modo}`); m.classList.add('lleva-m'); sinGlobos();
-    if (modo === 'm') { fan = document.createElement('div'); fan.className = 'fantasma-m'; fan.style.setProperty('--area', area(base[id])); el.append(fan); }
-    const mueve = (ev) => {
-      const q = cu.getBoundingClientRect(); if (ev.clientY > q.bottom - 24) cu.scrollTop += 14; else if (ev.clientY < q.top + 24) cu.scrollTop -= 14;
-      const r = el.getBoundingClientRect(), px = (r.width + SEP_H * Z) / 24, py = (r.height + SEP_H * Z) / 48, dx = ev.clientX - x0, dy = ev.clientY + cu.scrollTop * Z - y0; if (modo === 'm') m.style.transform = `translate(${dx / Z}px, ${dy / Z}px)`;
-      const L = modo === 'm' ? soltarHoy(base, id, clamp((ev.clientX - r.left) / px, 0, 23.99), clamp((ev.clientY - r.top) / py, 0, 47.99)) : estirarHoy(base, id, modo, Math.round(dx / px), Math.round(dy / py)); if (!L || igualDis(L, ultimo)) return;
-      ultimo = L; if (modo === 'm') { aplicarDis({ ...L, [id]: base[id] }, false, id); fan.style.setProperty('--area', area(L[id])); } else aplicarDis(L);
-    };
-    const suelta = (ev) => {
-      removeEventListener('pointermove', mueve); removeEventListener('pointerup', suelta); removeEventListener('pointercancel', suelta); document.body.classList.remove('arrastrando', 'c-mueve', 'c-d', 'c-b', 'c-db');
-      const a = m.getBoundingClientRect(); if (ev.type === 'pointercancel') ultimo = base; m.classList.remove('lleva-m'); m.style.transform = ''; if (fan) fan.remove(); DIS.cuerpo = ultimo; aplicarDis(ultimo, true);
-      if (modo === 'm' && !reducido()) { const b = m.getBoundingClientRect(); m.animate([{ transform: `translate(${(a.left - b.left) / Z}px, ${(a.top - b.top) / Z}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
-      if (!igualDis(ultimo, base)) { guardarDis(); anunciar(dec(ultimo, id)); avisar('Diseño guardado', () => { DIS.cuerpo = base; if (PEST === 'cuerpo') aplicarDis(base); guardarDis(); }); }
-    };
-    addEventListener('pointermove', mueve); addEventListener('pointerup', suelta); addEventListener('pointercancel', suelta);
-  });
-  el.addEventListener('keydown', (e) => {
-    const asa = e.target.closest('.asa-m'), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!asa || movil() || !d) return; e.preventDefault();
-    const id = asa.dataset.mueve, base = copia(DIS.cuerpo), o = base[id]; let L;
-    if (e.shiftKey) L = estirarHoy(base, id, 'db', d[0], d[1]);
-    else { const x = d[0] < 0 ? o.x - .5 : d[0] > 0 ? o.x + o.w + .5 : o.x + o.w / 2, y = d[1] < 0 ? o.y - .5 : d[1] > 0 ? o.y + o.h + .5 : o.y + o.h / 2, t = x < 0 || y < 0 || x >= 24 || y >= 48 ? null : Object.keys(base).find((k) => x >= base[k].x && x < base[k].x + base[k].w && y >= base[k].y && y < base[k].y + base[k].h); if (t) { const T = base[t]; L = soltarHoy(base, id, d[0] ? (d[0] < 0 ? T.x + .1 : T.x + T.w - .1) : T.x + T.w / 2, d[1] ? (d[1] < 0 ? T.y + .1 : T.y + T.h - .1) : T.y + T.h / 2); } }
-    if (!L || igualDis(L, base)) { anunciar(`${NOMBRES[id]} no se puede mover más hacia allá`); return; } DIS.cuerpo = L; aplicarDis(L); guardarDis(); anunciar(dec(L, id)); asa.focus({ preventScroll: true });
-  });
 }

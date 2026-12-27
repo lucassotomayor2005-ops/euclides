@@ -71,3 +71,61 @@ function recomendar({ m, eq, dif = 1, sin = [] }) {
   const c = EJERCICIOS.filter((e) => !sin.includes(e.id) && (!m || e.m.includes(m)) && (!eq || e.eq.includes(eq)));
   return c.sort((a, b) => (b.m[0] === m) - (a.m[0] === m) || Math.abs(a.dif - dif) - Math.abs(b.dif - dif));
 }
+
+/* ============================================================
+   RUTINAS PREDETERMINADAS (datos). Para sumar una, agrega una línea:
+   [id, nombre, días/split, músculos foco, entornos (el primero manda), nivel 0–3, descripción, ejercicios, calentamiento]
+   ejercicios: 'id series reps descanso' separados por | · un + pegado al id lo une al siguiente (superserie)
+   calentamiento: igual, sin descanso; con > adelante va al final
+   ============================================================ */
+const SPLITS = { pierna: 'Día de Pierna', brazos: 'Día de Brazos', espalda: 'Día de Espalda', pecho: 'Día de Pecho', hombros: 'Día de Hombros', ul: 'Upper / Lower', ppl: 'Push / Pull / Legs', full: 'Full Body', cardio: 'Cardio y Core', mov: 'Movilidad y Postura' };
+const FOCOS = { pe: 'Pecho', es: 'Espalda', ho: 'Hombros', bi: 'Bíceps', tr: 'Tríceps', cu: 'Cuádriceps', is: 'Isquiotibiales', gl: 'Glúteos', pa: 'Pantorrillas', co: 'Core', an: 'Antebrazos' };
+/* kilos de partida para nivel intermedio, por ejercicio; si ya lo hiciste, manda tu última sesión */
+const KG0 = { bench: 40, 'bench-m': 16, incl: 16, aper: 10, mili: 25, 'mili-m': 12, later: 6, 'remo-b': 40, 'remo-m': 18, jalon: 40, curl: 20, 'curl-m': 10, 'tri-p': 20, 'tri-c': 12, sent: 50, goblet: 16, 'zanc-m': 10, pm: 70, pmr: 20, swing: 16, thrust: 50 };
+const PLANTILLAS = [
+  ['pierna-gym', 'Día de Pierna en Gym', 'pierna', 'cu gl is', 'G', 1, 'Sentadilla, bisagra y empuje de cadera.', 'sent 4 8 150|pmr 4 10 120|zanc-m 3 10 90|thrust 4 10 120|pant 4 18 60', 'puente 2 12|sent-l 1 15'],
+  ['pierna-casa', 'Pierna en Casa sin equipo', 'pierna', 'cu gl pa', 'C', 0, 'Solo peso corporal y poco espacio.', 'sent-l 4 15 60|zanc 3 12 60|puente 3 15 45|pant 4 18 45|planc 3 45 45', '>pinza 2 8'],
+  ['pierna-fuerza', 'Pierna Fuerza', 'pierna', 'is cu gl', 'G', 2, 'Pocas repeticiones, descansos largos.', 'pm 5 5 180|sent 5 5 180|thrust 4 8 120|pant 4 15 60', 'puente 2 12'],
+  ['gluteo-manc', 'Glúteos y Posterior', 'pierna', 'gl is cu', 'M', 1, 'Con un par de mancuernas o una pesa rusa.', 'goblet 4 12 90|pmr 4 10 90|zanc-m 3 10 75|swing 4 15 75|puente 3 15 45'],
+  ['pierna-exp', 'Pierna a una pierna', 'pierna', 'cu gl', 'C', 3, 'Equilibrio y fuerza sin pesas.', 'pistol 4 5 120|zanc 4 12 75|puente 4 15 60|pant 4 20 45', 'sent-l 2 12'],
+  ['brazos-full', 'Día de Brazos Completo', 'brazos', 'bi tr', 'G', 1, 'Bíceps y tríceps en superseries.', 'curl+ 4 10 0|tri-p 4 12 75|curl-m+ 3 12 0|tri-c 3 12 75|chin 3 8 90|fondo 3 10 90'],
+  ['brazos-banda', 'Brazos con Bandas', 'brazos', 'bi tr', 'B C', 0, 'Corta y sin pesas.', 'curl-b+ 4 15 0|tri-b 4 15 60|domi-b 3 8 90|fondo-b 3 12 60'],
+  ['brazos-manc', 'Brazos con Mancuernas', 'brazos', 'bi tr', 'M G', 1, 'Dos mancuernas bastan.', 'curl-m+ 4 12 0|tri-c 4 12 75|remo-m 3 10 75|bench-m 3 10 75'],
+  ['agarre', 'Antebrazos y Agarre', 'brazos', 'an bi es', 'G', 1, 'Todo lo que se sostiene con la mano.', 'domi 4 6 120|remo-m 3 12 75|swing 4 15 75|curl 3 12 60'],
+  ['espalda-biceps', 'Espalda y Bíceps', 'espalda', 'es bi', 'G', 1, 'Remos, jalón y curl.', 'remo-b 4 8 120|jalon 4 10 90|remo-m 3 10 75|curl 3 10 60|curl-m 3 12 60', 'gato 1 10'],
+  ['espalda-casa', 'Espalda con Barra en Casa', 'espalda', 'es bi co', 'C', 1, 'Una barra de dominadas y nada más.', 'domi 4 8 120|remo-i 4 10 90|chin 3 8 120|holl 3 30 60', 'gato 1 10'],
+  ['espalda-banda', 'Espalda con Bandas', 'espalda', 'es bi', 'B C', 0, 'Suave con las articulaciones.', 'remo-ba 4 15 60|domi-b 3 8 90|curl-b 3 15 45|gato 2 10 30'],
+  ['pecho-triceps', 'Pecho y Tríceps', 'pecho', 'pe tr', 'G', 1, 'Press pesado y aislamiento al final.', 'bench 4 8 150|incl 4 10 120|aper 3 12 75|fondo 3 10 90|tri-p 3 12 60', 'flex-r 1 12'],
+  ['pecho-casa', 'Pecho en Casa', 'pecho', 'pe tr', 'C', 0, 'Flexiones de menos a más.', 'flex 4 10 75|flex-r 3 12 60|fondo-b 3 12 60|planc 3 40 45'],
+  ['pecho-cali', 'Pecho Calistenia', 'pecho', 'pe tr ho', 'C', 2, 'Fondos, diamante y pica.', 'fondo 4 10 120|flex-d 4 10 90|flex 3 15 75|pike 3 8 90', 'cuello 1 8'],
+  ['hombros-3d', 'Hombros 3D', 'hombros', 'ho tr', 'G M', 1, 'Frente, costado y estabilidad.', 'mili 4 8 120|mili-m 3 10 90|later 4 14 60|incl 3 10 90|tri-c 3 12 60', 'cuello 1 8'],
+  ['hombros-pino', 'Hombros hacia el Pino', 'hombros', 'ho tr co', 'C', 2, 'Camino a la flexión de pino.', 'pino 4 4 150|pike 4 8 90|later-b 3 15 60|holl 3 30 60', 'cuello 1 8'],
+  ['hombros-manc', 'Hombros con Mancuernas', 'hombros', 'ho', 'M G', 0, 'Para empezar, con cargas livianas.', 'mili-m 4 10 90|later 3 14 60|incl 3 10 90|tri-c 3 12 60'],
+  ['upper-a', 'Upper A · Fuerza', 'ul', 'pe es ho', 'G', 1, 'Tren superior pesado.', 'bench 4 6 150|remo-b 4 6 150|mili 3 8 120|domi 3 8 120|tri-p 3 12 60'],
+  ['upper-b', 'Upper B · Volumen', 'ul', 'pe es ho', 'G M', 1, 'Tren superior con más repeticiones.', 'incl+ 4 10 0|remo-m 4 10 90|jalon 3 12 75|later 3 14 60|curl-m+ 3 12 0|tri-c 3 12 60'],
+  ['lower-a', 'Lower A · Fuerza', 'ul pierna', 'cu is gl', 'G', 1, 'Tren inferior pesado y abdomen.', 'sent 4 6 180|pmr 4 8 120|zanc-m 3 10 90|pant 4 15 60|elev 3 10 75'],
+  ['lower-b', 'Lower B en Casa', 'ul pierna', 'gl cu is', 'C', 0, 'El otro día de piernas, sin gimnasio.', 'zanc 4 12 60|puente 4 15 45|sent-l 3 20 60|pant 4 20 45|crun 3 20 45'],
+  ['push', 'Push · Empuje', 'ppl pecho', 'pe ho tr', 'G', 1, 'Pecho, hombros y tríceps.', 'bench 4 8 150|mili 3 8 120|incl 3 10 90|later+ 3 14 0|tri-p 3 12 60'],
+  ['pull', 'Pull · Tirón', 'ppl espalda', 'es bi', 'G', 1, 'Espalda completa y bíceps.', 'pm 3 5 180|domi 4 8 120|remo-b 3 8 120|jalon 3 12 75|curl 3 10 60'],
+  ['legs', 'Legs · Pierna', 'ppl pierna', 'cu gl pa', 'G', 1, 'Cierra el ciclo empuje, tirón y pierna.', 'sent 4 8 150|thrust 4 10 120|zanc-m 3 10 90|pmr 3 10 90|pant 4 18 60'],
+  ['push-casa', 'Push en Casa', 'ppl pecho', 'pe tr ho', 'C', 1, 'Empuje completo sin pesas.', 'flex 4 12 75|pike 4 8 90|fondo-b 3 12 60|flex-d 3 8 90'],
+  ['pull-casa', 'Pull en Casa', 'ppl espalda', 'es bi', 'C B', 1, 'Con barra y una banda.', 'domi 4 6 120|remo-i 4 10 90|remo-ba 3 15 60|curl-b 3 15 45'],
+  ['full-1', 'Full Body 3 días · Día 1', 'full', 'cu pe es', 'M G', 0, 'Primer día de tres por semana.', 'goblet 3 12 90|bench-m 3 10 90|remo-m 3 10 90|planc 3 40 45'],
+  ['full-2', 'Full Body 3 días · Día 2', 'full', 'is ho es', 'M G', 0, 'Deja al menos un día entre medio.', 'pmr 3 10 90|mili-m 3 10 90|remo-m 3 12 75|curl-m 3 12 60'],
+  ['full-3', 'Full Body 3 días · Día 3', 'full', 'gl pe co', 'M G', 0, 'Cierra la semana.', 'zanc-m 3 10 90|incl 3 10 90|swing 4 15 75|tri-c 3 12 60'],
+  ['full-casa', 'Full Body en Casa', 'full', 'cu pe co', 'C', 0, 'Media hora, sin equipo.', 'sent-l 3 15 60|flex 3 10 60|zanc 3 12 60|fondo-b 3 12 60|escal 3 30 45', 'jack 1 30'],
+  ['full-exp', 'Calistenia Experto', 'full', 'es ho co', 'C', 3, 'Muscle-up, pino y pistol.', 'mus 5 3 180|pino 4 5 150|pistol 4 5 120|elev 4 10 90|holl 3 40 60', 'cuello 1 8'],
+  ['core', 'Core y Estabilidad', 'cardio', 'co', 'C', 1, 'Abdomen firme en todos los planos.', 'planc 3 45 45|holl 3 30 45|crun 3 20 45|escal 3 30 45', '>gato 1 10'],
+  ['hiit', 'Intervalos sin Equipo', 'cardio', 'co pa', 'D C', 1, 'Sube el pulso en poco rato.', 'jack 4 40 30|escal 4 30 30|burp 4 10 60|pique 6 1 60', '>pinza 1 8'],
+  ['trote-core', 'Trote y Core', 'cardio', 'pa cu co', 'D', 0, 'Trote suave y cierre de abdomen.', 'trote 1 20 60|planc 3 40 45|crun 3 20 45', '>pinza 2 8'],
+  ['mov-espalda', 'Movilidad de Espalda y Postura', 'mov espalda', 'es co', 'V C', 0, 'Para después de estar sentado muchas horas.', 'gato 3 12 30|cuello 2 8 30|pinza 3 10 30|puente 3 12 30'],
+  ['mov-cuello', 'Pausa de Cuello y Hombros', 'mov hombros', 'ho es', 'V C', 0, 'Una pausa corta de escritorio.', 'cuello 3 8 20|gato 2 10 20'],
+  ['mov-cadera', 'Cadera e Isquios', 'mov pierna', 'is gl', 'V C', 0, 'Suelta la parte de atrás de la pierna.', 'pinza 3 10 30|puente 2 15 30|zanc 2 8 30|gato 2 10 30'],
+].map(([id, n, dias, foco, eq, nivel, desc, ej, cal]) => ({
+  id, n, dias: dias.split(' '), foco: foco.split(' '), eqs: eq.split(' '), eq: eq.split(' ')[0], nivel, desc,
+  ej: ej.split('|').map((t) => { const [i, s, r, d] = t.split(' '), ss = i.endsWith('+'); return { id: ss ? i.slice(0, -1) : i, s: +s, r: +r, kg: null, d: +d, ...(ss ? { ss: true } : {}) }; }),
+  cal: (cal || '').split('|').filter(Boolean).map((t) => { const [i, s, r] = t.replace('>', '').split(' '); return { id: i, s: +s, r: +r, en: t[0] === '>' ? 'fin' : 'ini' }; }),
+}));
+/* de gimnasio a casa y al revés: el primero que no esté repetido */
+const GYM_CASA = { bench: ['flex', 'flex-d'], 'bench-m': ['flex', 'flex-r'], incl: ['pike', 'flex'], aper: ['flex-d', 'flex'], mili: ['pike', 'pino'], 'mili-m': ['pike', 'later-b'], later: ['later-b'], 'remo-b': ['remo-i', 'remo-ba'], 'remo-m': ['remo-ba', 'remo-i'], jalon: ['domi', 'domi-b'], curl: ['curl-b', 'chin'], 'curl-m': ['curl-b', 'chin'], 'tri-p': ['tri-b', 'fondo-b'], 'tri-c': ['fondo-b', 'tri-b'], sent: ['sent-l', 'pistol'], goblet: ['sent-l', 'zanc'], 'zanc-m': ['zanc', 'pistol'], pm: ['puente', 'zanc'], pmr: ['puente', 'zanc'], swing: ['burp', 'puente'], thrust: ['puente', 'zanc'] };
+const CASA_GYM = { flex: ['bench', 'bench-m'], 'flex-r': ['bench-m', 'bench'], 'flex-d': ['tri-p', 'tri-c'], pike: ['mili-m', 'mili'], pino: ['mili', 'mili-m'], 'domi-b': ['jalon', 'domi'], 'fondo-b': ['tri-p', 'tri-c'], 'remo-i': ['remo-b', 'remo-m'], 'later-b': ['later'], 'remo-ba': ['remo-m', 'jalon'], 'curl-b': ['curl-m', 'curl'], 'tri-b': ['tri-p', 'tri-c'], 'sent-l': ['sent', 'goblet'], pistol: ['goblet', 'sent'], zanc: ['zanc-m'], puente: ['thrust', 'pmr'], mus: ['domi', 'jalon'] };

@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   COACH IA: lee tus datos de hoy y propone acciones que se aplican con un botón
+   MONA (antes «Coach IA»): lee tus datos de hoy y propone acciones que se aplican con un botón
    Con servidor: POST /coach { tipo: 'pregunta', texto, contexto }. Sin servidor: reglas locales con tus datos reales (no inventa respuestas).
    respuesta = { x: texto, op: [{ t: etiqueta, a: acción, d: datos }] }
    ============================================================ */
@@ -42,7 +42,7 @@ const aiCoach = {
 };
 const CO_RAPIDAS = [['falta', '¿Qué me falta hoy para el Trío y remontar en Dúo?'], ['comida', 'Sugiere una comida rápida para mis macros restantes'], ['armar', 'Ármame una rutina para hoy según mi equipo'], ['cambiar', 'Reemplazar un ejercicio'], ['escaner', 'Analizar etiqueta']];
 function abrirCoach() {
-  abrirPanel({ ancla: null, clase: 'cajon co-p', ancho: 440, titulo: 'Coach IA', sub: SERVICIOS.base ? 'Conectado al servidor' : 'Modo local, con tus datos de hoy', cab: '<button class="mini" data-co-limpia>Limpiar</button>', html: `<ul class="co-x" aria-label="Lo que estoy leyendo"></ul><div class="co-l" role="log" aria-live="polite"></div><div class="co-r">${CO_RAPIDAS.map(([v, t]) => `<button class="chip" data-q="${v}">${t}</button>`).join('')}</div><form class="co-f" autocomplete="off"><input aria-label="Pregúntale al Coach" placeholder="Pregunta algo de tu día" maxlength="160" data-foco><button class="btn prim">Enviar</button></form>`, montar: (p) => {
+  abrirPanel({ ancla: null, clase: 'cajon co-p', ancho: 440, titulo: 'MONA', sub: SERVICIOS.base ? 'Conectado al servidor' : 'Modo local, con tus datos de hoy', cab: '<button class="mini" data-co-limpia>Limpiar</button>', html: `<ul class="co-x" aria-label="Lo que estoy leyendo"></ul><div class="co-l" role="log" aria-live="polite"></div><div class="co-r">${CO_RAPIDAS.map(([v, t]) => `<button class="chip" data-q="${v}">${t}</button>`).join('')}</div><form class="co-f" autocomplete="off"><input aria-label="Pregúntale a MONA" placeholder="Pregunta algo de tu día" maxlength="160" data-foco><button class="btn prim">Enviar</button></form>`, montar: (p) => {
     const L = C().coach, log = $('.co-l', p); let ocupado = false;
     const pinta = () => {
       const x = aiCoach.contexto(); $('.co-x', p).innerHTML = [[x.kcal >= 0 ? n0(x.kcal) : `+${n0(-x.kcal)}`, x.kcal >= 0 ? 'kcal quedan' : 'kcal sobre'], [`${n0(Math.max(0, x.p))} g`, 'proteína falta'], [n0(x.pasos), 'pasos'], [`${x.racha} d`, 'racha'], [x.difIndice > 0 ? `+${x.difIndice}` : x.difIndice < 0 ? `−${-x.difIndice}` : '0', `pts con ${esc(x.duo)}`]].map(([a, b]) => `<li><b class="num">${a}</b><span>${b}</span></li>`).join('');

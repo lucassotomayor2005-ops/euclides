@@ -2,6 +2,22 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
+<script>
+/* en pausa cuando la maqueta muestra otra pestaña: los cuadros pedidos se guardan y corren al volver */
+(function () {
+  var pedir = window.requestAnimationFrame.bind(window), soltar = window.cancelAnimationFrame.bind(window), quieto = false, cola = new Map(), n = 0;
+  window.requestAnimationFrame = function (f) {
+    if (quieto) { cola.set(--n, f); return n; }
+    var id = pedir(function (t) { if (quieto) cola.set(id, f); else f(t); }); return id;
+  };
+  window.cancelAnimationFrame = function (id) { cola.delete(id); soltar(id); };
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || e.data.salud !== 'dormir') return;
+    quieto = !!e.data.si;
+    if (!quieto) { var l = Array.from(cola.values()); cola.clear(); l.forEach(function (f) { pedir(f); }); }
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Nessera · Salud</title>
@@ -1153,6 +1169,7 @@ html[data-reducir="1"] *, html[data-reducir="1"] *::before, html[data-reducir="1
 window.R6 = window.R6 || { fondosFPS: 24, tareas: [], tarea: function (t) { this.tareas.push(t); }, observar: function (cv) { if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { cv._vis = e.isIntersecting; if (e.isIntersecting && typeof arrancar === 'function') arrancar(); }); }).observe(cv); }, despertar: function () { if (typeof arrancar === 'function') arrancar(); }, ic: function () { return ''; } };
 </script>
 <script src="../fondos.js"></script>
+<script src="../paletas.js"></script>
 <script src="cuerpo/rituales.js"></script>
 </head>
 <body>
@@ -1284,7 +1301,7 @@ const LLAVE = 'nessera.salud.v1';
 const HAY = (() => { try { localStorage.setItem(LLAVE + '.p', '1'); localStorage.removeItem(LLAVE + '.p'); return true; } catch (e) { return false; } })();
 let S = null, VER = K_HOY, ultimoError = null;
 function cargar() { try { if (Q.get('reset') === '1') localStorage.removeItem(LLAVE); const t = localStorage.getItem(LLAVE); const o = t && JSON.parse(t); if (o && o.v === 2) return o; } catch (e) { ultimoError = e; } return semilla(); }
-function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(S)); } catch (e) { ultimoError = e; if (HAY) avisar('No pude guardar: el navegador no tiene espacio'); } if (typeof refrescarHoy === 'function') refrescarHoy(); }
+function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(S)); } catch (e) { ultimoError = e; if (HAY) avisar('No pude guardar: el navegador no tiene espacio'); } if (typeof refrescarHoy === 'function') refrescarHoy(); if (typeof resumir === 'function') resumir(); }
 S = cargar();
 const vacio = () => ({ tr: null, min: 0, h: {}, en: null, estres: null, bpm: null, bpmH: '', sueno: null, animo: null, peso: null, pesoH: '', pasos: 0, gasto: 0, comidas: [], app: { ig: 0, yt: 0, wa: 0, tt: 0, x: 0, ot: 0 } });
 const dia = (k = VER) => S.dias[k] || (S.dias[k] = vacio());
@@ -1424,17 +1441,16 @@ const seVe = (el) => VISTO.get(el) !== false;
 let COLS = 12, FILAS = 24;
 /* Cuerpo usa una rejilla más fina que Mente */
 const rejilla = (t) => { [COLS, FILAS] = t === 'cuerpo' ? [24, 48] : [12, 24]; };
-const NOMBRES = { m1: 'Entrenamiento', m7: 'Nutrición', m6: 'Peso corporal', rut: 'Rutina de hoy', pas: 'Pasos diarios', fj: 'Racha de Cuerpo', m3: 'Motor fisiológico', m4: 'Horizonte de sueño', m5: 'Orbe de ánimo', m2: 'Hábitos', m8: 'Higiene digital' };
-/* los recuadros de Cuerpo viven en su vista «Hoy» (cuerpo/hoy.js) y se arman al entrar; los de Mente están siempre en la página */
+const NOMBRES = { m1: 'Entrenamiento', m7: 'Nutrición', m6: 'Peso corporal', rut: 'Rutina de hoy', pas: 'Pasos diarios', fj: 'Hoy', m3: 'Motor fisiológico', m4: 'Horizonte de sueño', m5: 'Orbe de ánimo', m2: 'Hábitos', m8: 'Higiene digital' };
+/* Cuerpo › Hoy es un solo recuadro (cuerpo/hoy.js): nada que mover ni minimizar ahí; estos nombres sirven para llegar a cada parte. Los de Mente están siempre en la página */
 const DE_CUERPO = ['m7', 'pas', 'm6', 'fj', 'm1'];
-let CON_RUT = false;   // la Rutina de hoy es un recuadro solo si se fijó (DIS.rut)
-const PESTANAS = { cuerpo: { nombre: 'Cuerpo', get ids() { return CON_RUT ? [...DE_CUERPO, 'rut'] : DE_CUERPO; } }, mente: { nombre: 'Mente', ids: ['m4', 'm5', 'm3', 'm2', 'm8'] } };
+const PESTANAS = { cuerpo: { nombre: 'Cuerpo', ids: [] }, mente: { nombre: 'Mente', ids: ['m4', 'm5', 'm3', 'm2', 'm8'] } };
 const TODOS = PESTANAS.mente.ids;
 const pestDe = (id) => DE_CUERPO.includes(id) || id === 'rut' ? 'cuerpo' : 'mente';
 /* tamaño mínimo de cada recuadro (columnas, filas): más chico que esto, algo se taparía */
 const MINIMO = { m1: [8, 3], rut: [8, 3], m7: [10, 3], m6: [5, 3], pas: [5, 3], fj: [10, 3], m4: [4, 8], m5: [3, 9], m3: [3, 10], m2: [4, 7], m8: [5, 8] };
 const BASE = {
-  cuerpo: { m7: { x: 0, y: 0, w: 14, h: 18 }, m1: { x: 14, y: 0, w: 10, h: 31 }, fj: { x: 0, y: 18, w: 14, h: 16 }, pas: { x: 0, y: 34, w: 14, h: 14 }, m6: { x: 14, y: 31, w: 10, h: 17 } },
+  cuerpo: {},
   mente: { m4: { x: 0, y: 0, w: 6, h: 14 }, m5: { x: 6, y: 0, w: 3, h: 14 }, m3: { x: 9, y: 0, w: 3, h: 14 }, m2: { x: 0, y: 14, w: 6, h: 10 }, m8: { x: 6, y: 14, w: 6, h: 10 } }
 };
 /* el ícono propio de cada recuadro (el que queda arriba al minimizarlo) y su color */
@@ -1453,7 +1469,6 @@ const ICO_M = {
 };
 const COLOR_M = { m1: 'var(--verde)', rut: 'var(--ambar)', m7: 'var(--naranja)', pas: 'var(--dorado)', m6: 'var(--cian)', fj: '#d4b475', m3: 'var(--rojo-p)', m4: 'var(--cian)', m5: 'var(--durazno)', m2: 'var(--lavanda)', m8: 'var(--pizarra)' };
 const icoM = (id) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO_M[id]}"/></svg>`;
-Object.defineProperty(BASE.cuerpo, 'rut', { value: { x: 14, y: 17, w: 10, h: 16 } });   // el lugar preferido de la rutina; no se copia al diseño de fábrica
 const LL_DIS = 'nessera.salud.diseno', LL_PEST = 'nessera.salud.pestana';
 const copia = (L) => Object.fromEntries(Object.entries(L).map(([k, r]) => [k, { ...r }]));
 const choca = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -1463,22 +1478,18 @@ function valido(L, ids) {
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (choca(L[ids[i]], L[ids[j]])) return false;
   return true;
 }
-/* el orden de fábrica de Cuerpo cambió con la Racha: quien nunca lo tocó recibe el nuevo; un orden propio se respeta */
-const CUERPO_ANTES = { m7: [0, 0, 14, 18], pas: [14, 0, 5, 18], m6: [19, 0, 5, 18], fj: [0, 18, 14, 30], m1: [14, 18, 10, 30] };
-const sinTocar = (L) => !!L && Object.entries(CUERPO_ANTES).every(([k, [x, y, w, h]]) => L[k] && L[k].x === x && L[k].y === y && L[k].w === w && L[k].h === h);
 const diseno0 = () => ({ v: 2, cuerpo: copia(BASE.cuerpo), mente: copia(BASE.mente), min: {} });
 let DIS = (() => { try { const o = JSON.parse(localStorage.getItem(LL_DIS)); if (o && o.v === 2 && o.min) {   /* si el diseño de una pestaña no sirve, vuelve al de fábrica sin tocar el de la otra */
-    if (sinTocar(o.cuerpo)) o.cuerpo = copia(BASE.cuerpo);
-    CON_RUT = !!o.rut; Object.keys(PESTANAS).forEach((t) => { rejilla(t); if (!valido(o[t], PESTANAS[t].ids.filter((id) => !o.min[id]))) { o[t] = copia(BASE[t]); PESTANAS[t].ids.forEach((id) => delete o.min[id]); if (t === 'cuerpo') { delete o.rut; CON_RUT = false; } } }); return o; } } catch (e) { /* sin diseño guardado */ } return diseno0(); })();
+    delete o.rut; delete o.orden; [...DE_CUERPO, 'rut'].forEach((id) => delete o.min[id]); Object.keys(PESTANAS).forEach((t) => { rejilla(t); if (!valido(o[t], PESTANAS[t].ids.filter((id) => !o.min[id]))) { o[t] = copia(BASE[t]); PESTANAS[t].ids.forEach((id) => delete o.min[id]); } }); return o; } } catch (e) { /* sin diseño guardado */ } return diseno0(); })();
 let PEST = (() => { let t = Q.get('pestana'); if (!PESTANAS[t]) { try { t = localStorage.getItem(LL_PEST); } catch (e) { t = null; } } return PESTANAS[t] ? t : 'cuerpo'; })();
 const LAY = () => DIS[PEST];
 const minimizado = (id) => !!DIS.min[id];
-const guardarDis = () => { CON_RUT = !!DIS.rut; try { localStorage.setItem(LL_DIS, JSON.stringify(DIS)); } catch (e) { /* sin espacio */ } };
+const guardarDis = () => { try { localStorage.setItem(LL_DIS, JSON.stringify(DIS)); } catch (e) { /* sin espacio */ } };
 const area = (r) => `${r.y + 1} / ${r.x + 1} / span ${r.h} / span ${r.w}`;
 function aplicarDis(L, quieto, salta) {
   const ids = Object.keys(L).filter((k) => k !== salta), mods = ids.map((k) => $(`#${k}`)).filter(Boolean), antesR = new Map();
   if (!quieto && !reducido()) mods.forEach((m) => antesR.set(m, m.getBoundingClientRect()));
-  Object.entries(L).forEach(([k, r]) => { const m = $(`#${k}`); if (m) m.style.setProperty('--area', area(r)); }); if (PEST === 'cuerpo') altoHoy(L);
+  Object.entries(L).forEach(([k, r]) => { const m = $(`#${k}`); if (m) m.style.setProperty('--area', area(r)); });
   if (quieto || reducido()) return;
   mods.forEach((m) => {
     if (m.classList.contains('lleva-m') || m.hidden) return;
@@ -1614,7 +1625,7 @@ function mostrarPestana(t, quieto) {
   if (cambia || !quieto) { sinGlobos(); if (panel) cerrarPanel(true); }
   let n = 0;
   $('#cuerpo').hidden = t !== 'cuerpo'; $('#tab').hidden = t === 'cuerpo';
-  if (t === 'cuerpo' && SUB) { verAcomodo(); pintarCuerpo('entra'); }
+  if (t === 'cuerpo' && SUB) pintarCuerpo('entra');
   if (movil() && $('#hoy')) verHoy(t === 'mente');
   TODOS.forEach((id) => {
     const m = $(`#${id}`), si = pestDe(id) === t && !minimizado(id);
@@ -1635,7 +1646,7 @@ function minimizar(id) {
   const t = pestDe(id), L = DIS[t]; if (!L[id]) return;
   const m = $(`#${id}`), a = m.getBoundingClientRect();
   sinGlobos(); if (panel) cerrarPanel(true);
-  const antes = copia(L); DIS.min[id] = { ...L[id] }; if (t === 'cuerpo') { sacarHoy(L, id); Object.assign(DIS.min[id], { antes, luego: copia(L) }); } else { delete L[id]; rellenar(L); } guardarDis();
+  const antes = copia(L); DIS.min[id] = { ...L[id] }; delete L[id]; rellenar(L); guardarDis();
   pintarDock(id);
   const b = $(`#barra .dk[data-id="${id}"]`);
   const fin = () => {
@@ -1661,8 +1672,8 @@ function restaurar(id) {
   if (t === 'cuerpo') { if (enDuo()) ponerModo('individual'); if (SUB !== 'hoy') irSub('hoy'); }
   const b = $(`#barra .dk[data-id="${id}"]`), c = b ? b.getBoundingClientRect() : null;
   const r = DIS.min[id]; delete DIS.min[id];
-  DIS[t] = t === 'cuerpo' ? volverHoy(DIS[t], id, r) : colocar(DIS[t], id, r || BASE[t][id], t); guardarDis();
-  const m = $(`#${id}`); m.classList.add('ya'); m.hidden = false; if (t === 'cuerpo') ordenHoy(); else m.style.order = PESTANAS[t].ids.indexOf(id);
+  DIS[t] = colocar(DIS[t], id, r || BASE[t][id], t); guardarDis();
+  const m = $(`#${id}`); m.classList.add('ya'); m.hidden = false; m.style.order = PESTANAS[t].ids.indexOf(id);
   aplicarDis(DIS[t], false, id); pintarDock(); vacioTab();
   anunciar(`${NOMBRES[id]} de vuelta en ${PESTANAS[t].nombre}`);
   if (reducido() || !c || movil()) { if (movil()) m.scrollIntoView({ block: 'nearest' }); return 0; }
@@ -2802,16 +2813,19 @@ function abrirCheckin(ancla) {
 <script src="cuerpo/palitos.js"></script>
 <script src="cuerpo/nucleo.js"></script>
 <script src="cuerpo/tacometro.js"></script>
-<script src="cuerpo/huella.js"></script>
 <script src="cuerpo/evolutivo.js"></script>
 <script src="cuerpo/comidas.js"></script>
 <script src="cuerpo/fuerza.js"></script>
+<script src="cuerpo/huella.js"></script>
 <script src="cuerpo/hoy.js"></script>
 <script src="cuerpo/rutinas.js"></script>
+<script src="cuerpo/mockMealsData.js"></script>
 <script src="cuerpo/planes.js"></script>
+<script src="cuerpo/evolucion.js"></script>
 <script src="cuerpo/qr.js"></script>
 <script src="cuerpo/escaner.js"></script>
-<script src="cuerpo/ferro.js"></script>
+<script src="cuerpo/cordillera.js"></script>
+<script src="cuerpo/monito.js"></script>
 <script src="cuerpo/forja.js"></script>
 <script src="cuerpo/servicios-duo.js"></script>
 <script src="cuerpo/compartir.js"></script>
@@ -2874,6 +2888,8 @@ addEventListener('message', (e) => {
   if (!e.data || e.source !== parent) return;
   if (e.data.salud === 'reducir') reducir(!!e.data.si);
   if (e.data.salud === 'ajustes') abrirAjustes(null);
+  if (e.data.salud === 'ver') verRecuadro(e.data.id);
+  if (e.data.salud === 'dormir' && !e.data.si && PEST === 'cuerpo' && SUB === 'hoy' && $('#fj')) { entradaHoy(); pintarModulos(); }   // al volver, el monito parte de la base
   if (e.data.salud === 'cerrar') { if (panel) cerrarPanel(); else if (HOJA) cerrarHoja(); }
   if (e.data.salud === 'tema' && (e.data.t === 'dia' || e.data.t === 'noche') && e.data.t !== document.documentElement.dataset.tema) ponerTema(e.data.t, true);
 });
@@ -2902,6 +2918,10 @@ if (Q.get('panel')) setTimeout(() => {
   if (P) { if (P[0]) abrirEn(P[0], P[1]); else P[1](); }
 }, 80);
 if (Q.get('hoja') && EN_HOY) setTimeout(() => abrirHoja(Q.get('hoja')), 120);
+/* «Nessera hoy», en el inicio de Euclides: recoge lo que se marcó allá, deja el resumen al día y, si se llega desde uno de sus datos (?ver=m4), muestra ese recuadro */
+recogerRecado(); resumir(); addEventListener('storage', (e) => { if (e.key === LL_REC && e.newValue) recogerRecado(); });
+function verRecuadro(id) { if (NOMBRES[id]) setTimeout(() => { const luz = () => { const m = $(`#${id}`); if (m && !reducido()) m.animate([{ boxShadow: '0 0 0 2px rgba(81,189,98,0)' }, { boxShadow: '0 0 0 2px rgba(81,189,98,.9)', offset: .2 }, { boxShadow: '0 0 0 2px rgba(81,189,98,0)' }], { duration: 1500, easing: 'ease-out' }); }; if (pestDe(id) === 'cuerpo') verEnHoy(id, luz); else if (movil()) { if (!EN_HOY) mostrarPestana('mente'); setTimeout(() => abrirHoja(id), 80); } else setTimeout(luz, verMod(id) + 60); }, 160); }
+verRecuadro(Q.get('ver'));
 if (Q.get('acciones') && movil()) setTimeout(() => abrirAcciones($('.fab')), 120);
 if (Q.get('ajustes') && movil()) setTimeout(() => abrirAjustes(null), 120);
 </script>

@@ -6,6 +6,7 @@
   'use strict';
   const R = window.R6 = {};
   const Q = new URLSearchParams(location.search);
+  const temaC = () => (document.documentElement.dataset.tema || 'noche') + (document.documentElement.dataset.paleta ? '·' + document.documentElement.dataset.paleta : '');   // modo y color elegido: si uno cambia, los lienzos releen sus colores
   const reducir = () => document.documentElement.dataset.reducir === '1';
   const ej = '<em class="ej">ejemplo</em>';
   R.ej = ej;
@@ -197,7 +198,8 @@
   /* ================== BOTONERA FIJA  ==================
      Calendario, fondo, hiperfoco y campana. Se ven en todas las vistas: en el
      chat de MONA, bajo la caja de texto (donde ya estaba el calendario); en las demás, en la barra de arriba. */
-  R.botoneraHTML = (lugar, tipo) => `<div class="botonera" data-lugar="${lugar}" role="toolbar" aria-label="Calendario, fondo, hiperfoco y avisos">
+  R.botoneraHTML = (lugar, tipo) => `<div class="botonera" data-lugar="${lugar}" role="toolbar" aria-label="${lugar === 'chat' ? 'Nessera hoy, calendario' : 'Calendario'}, fondo, hiperfoco y avisos">
+      ${lugar === 'chat' ? '<button class="bo-nh" data-r6="nh-abre" aria-haspopup="dialog" aria-expanded="false" aria-label="Nessera hoy" title="Nessera hoy"></button>' : ''}
       ${R.p.noxBoton(lugar === 'barra' ? tipo + '-pop' : tipo)}
       <button class="bo-fondo" data-r6="fondos-abre" aria-expanded="false" aria-label="Fondo del chat" title="Fondo del chat">${R.icImg()}</button>
       <button class="bo-foco btn-foco" data-r6="foco" aria-pressed="false" aria-expanded="false" aria-label="Hiperfoco" title="Hiperfoco">${ic('diana')}<b class="bo-t">24:29</b></button>
@@ -281,7 +283,7 @@
       const d = Math.min(2, window.devicePixelRatio || 1);
       if (S.c !== c || S.w !== r.width || S.h !== r.height || S.d !== d) { S.c = c; S.w = r.width; S.h = r.height; S.d = d; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); S.x = c.getContext('2d'); }
       S.x.setTransform(d, 0, 0, d, 0, 0);
-      const t = document.documentElement.dataset.tema || 'noche'; if (t !== S.tema || !S.lut) { S.tema = t; S.lut = paletaVoz(); }
+      const t = temaC(); if (t !== S.tema || !S.lut) { S.tema = t; S.lut = paletaVoz(); }
       return true;
     }
     function boton() {                                          // centro del botón Hablar, medido en el canvas
@@ -316,7 +318,7 @@
       const m = S.on ? metas(t - S.ini, n, R) : null, k1 = quieto ? 1 : 1 - Math.pow(S.on ? .8 : .84, dt / 16.7);
       let pico = 0, ip = 0;
       for (let i = 0; i < n; i++) { S.alt[i] += ((m ? m[i] : 0) - S.alt[i]) * k1; if (S.alt[i] > pico) { pico = S.alt[i]; ip = i; } }
-      const f = quieto ? 0 : Math.floor(t / 110), giro = quieto ? 0 : (t / 9000) % 1, noche = S.tema !== 'dia';
+      const f = quieto ? 0 : Math.floor(t / 110), giro = quieto ? 0 : (t / 9000) % 1, noche = !S.tema.startsWith('dia');
       if (noche && pico > 2) {                                   // halo suave bajo el cerro (solo de noche)
         const cx = ip * PASO, r = Math.min(w * .3, 30 + pico * PASO * 2.4), g = x.createRadialGradient(cx, h, 0, cx, h, r);
         g.addColorStop(0, col(ip / n * .8 + giro).replace('rgb(', 'rgba(').replace(')', ',.26)')); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -360,7 +362,7 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { ajustar(); if (reducir()) quieto(); }); requestAnimationFrame(() => ['.voz-px', '.vzt-v'].forEach(k => { const e = $(k); if (e) ro.observe(e); })); }
     R.tarea({
       activa: () => {
-        if (reducir()) { if (S.on && S.tema && S.tema !== (document.documentElement.dataset.tema || 'noche')) quieto(); return false; }
+        if (reducir()) { if (S.on && S.tema && S.tema !== temaC()) quieto(); return false; }
         if (!S.on && S.sal && performance.now() - S.sal > 760) { if (S.x) S.x.clearRect(0, 0, S.w, S.h); S.sal = 0; S.alt = []; S.chis = []; S.rayos = []; }
         return (S.on || S.sal > 0) && visible($('.voz-px'));
       },
@@ -534,7 +536,7 @@
     function paleta() {
       const cs = getComputedStyle(document.documentElement).getPropertyValue('--voz-arco').trim().split(/[\s,]+/).filter(s => /^#[0-9a-f]{6}$/i.test(s));
       S.pal = CTX.map((c, k) => { const hx = cs[c.c] || '#51bd62'; card.style.setProperty(`--ctx-c${k}`, hx); return [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16)); });
-      S.tema = document.documentElement.dataset.tema || 'noche';
+      S.tema = temaC();
     }
     function medir() {
       const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return false;
@@ -543,7 +545,7 @@
         S.w = w; S.h = h; S.d = d; cv.width = w * d; cv.height = h * d; S.x = cv.getContext('2d'); S.x.setTransform(d, 0, 0, d, 0, 0);
         S.cols = Math.floor((w - OX * 2) / PASO); S.filas = Math.floor((h - AIRE - 4) / PASO);
       }
-      if (!S.pal.length || S.tema !== (document.documentElement.dataset.tema || 'noche')) paleta();
+      if (!S.pal.length || S.tema !== temaC()) paleta();
       return true;
     }
     const segs = () => { let c0 = 0; return S.v.map((v, k) => { const m = Math.max(2, Math.round(v / 100 * S.cols)); const s = { k, c0, c1: c0 + m }; c0 += m; return s; }); };
@@ -551,7 +553,7 @@
 
     function dibujar() {
       if (!medir()) return;
-      const x = S.x, oy = AIRE + 2, cols = S.cols, filas = S.filas, sg = segs(), noche = S.tema !== 'dia';
+      const x = S.x, oy = AIRE + 2, cols = S.cols, filas = S.filas, sg = segs(), noche = !S.tema.startsWith('dia');
       const base = noche ? '255,255,255' : '9,23,11', usados = sg[sg.length - 1].c1, frente = S.p * usados;
       x.clearRect(0, 0, S.w, S.h);
       // la caja vacía: puntos tenues donde todavía no hay nada
@@ -663,10 +665,10 @@
     let ultimo = false;
     R.tarea({
       activa: () => {
-        if (reducir()) { if (S.tema && S.tema !== (document.documentElement.dataset.tema || 'noche')) quieto(); return false; }
+        if (reducir()) { if (S.tema && S.tema !== temaC()) quieto(); return false; }
         const a = (S.fase !== 'quieto' || S.chis.length > 0 || !enCalma()) && visible(cv);
         if (!a && ultimo) { S.ult = 0; quieto(); }       // último cuadro limpio, sin calor
-        if (!a && !ultimo && S.tema && S.tema !== (document.documentElement.dataset.tema || 'noche')) quieto();
+        if (!a && !ultimo && S.tema && S.tema !== temaC()) quieto();
         ultimo = a; return a;
       },
       paso
@@ -714,7 +716,7 @@
     marco.insertAdjacentHTML('beforeend', R.pilaHTML());   // avisos: en el PC y en el teléfono se abren junto a la campana
     marco.insertAdjacentHTML('beforeend', '<div class="mas-velo" aria-hidden="true"></div>');   // el «+» desenfoca todo menos la caja de texto
     const centroM = marco.querySelector(':scope > .centro'); if (centroM) centroM.insertAdjacentHTML('afterbegin', '<div class="mas-velo mas-velo-c" aria-hidden="true"></div>');
-    marco.insertAdjacentHTML('beforeend', R.focoHTML() + R.vozHTML(tipo) + `<div class="flota flota-nox" data-abierto="0">${R.p.nox(tipo + '-pop').replace(' hidden>', '>')}</div>` + R.fondos.panelHTML());
+    marco.insertAdjacentHTML('beforeend', R.focoHTML() + R.vozHTML(tipo) + `<div class="flota flota-nox" data-abierto="0">${R.p.nox(tipo + '-pop').replace(' hidden>', '>')}</div><div class="flota flota-nh" data-abierto="0" role="dialog" aria-label="Nessera hoy"></div>` + R.fondos.panelHTML());
     $$('.pila').forEach(reordenarPila);
     deslizables(marco);
     $$('.onda-px, .orbe, .voz-px, .ctx-px').forEach(R.observar);
@@ -780,9 +782,9 @@
     const esfCv = $('.esf-cv');
     if (esfCv) {
       const cx = esfCv.getContext('2d'), esf = esfCv.closest('.esf'), cs = getComputedStyle(esf);
-      const COL = ['--c-lila', '--c-rosa', '--cielo', '--luna', '--k-info'].map(v => cs.getPropertyValue(v).trim() || '#b9a7ff');
-      let ult = 0;
+      let COL = [], colT = '', ult = 0;
       const pinta = (t) => {
+        if (colT !== temaC()) { colT = temaC(); COL = ['--c-lila', '--c-rosa', '--cielo', '--luna', '--k-info'].map(v => cs.getPropertyValue(v).trim() || '#b9a7ff'); }
         const dpr = Math.min(window.devicePixelRatio || 1, 2), w = esfCv.clientWidth, h = esfCv.clientHeight;
         if (esfCv.width !== Math.round(w * dpr)) { esfCv.width = Math.round(w * dpr); esfCv.height = Math.round(h * dpr); }
         cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
@@ -814,7 +816,11 @@
       if (on) { b.setAttribute('aria-expanded', 'true'); R.anclar(noxF, b, marco); }
     };
     marco._noxPop = (b) => verNox(noxF.dataset.abierto !== '1' || b.getAttribute('aria-expanded') !== 'true', b);
-    const cerrarFlotas = () => { verFoco(false); verFondos(false); verNox(false); };
+    /* «Nessera hoy» en la conversación: la misma tarjeta del inicio, como ventana junto a su botón (25-dic) */
+    const nhF = $(':scope > .flota-nh'), nhB = $('.bo-nh');
+    const verNh = (on) => { if ((nhF.dataset.abierto === '1') === on) return; nhF.dataset.abierto = on ? '1' : '0'; nhB.setAttribute('aria-expanded', String(on)); if (on) { R.anclar(nhF, nhB, marco); R.nesseraAbre(nhF); } };
+    marco._nhPop = (e) => { const on = nhF.dataset.abierto !== '1'; verNh(on); if (on && e && e.detail === 0) nhF.querySelector('button').focus({ preventScroll: true }); };   // con el teclado, el foco entra a la tarjeta
+    const cerrarFlotas = () => { verFoco(false); verFondos(false); verNox(false); verNh(false); };
     api.cerrarFlotas = cerrarFlotas;
     // se cierran al tocar afuera o con Esc
     marco.addEventListener('pointerdown', (e) => {
@@ -822,12 +828,14 @@
       if (marco.dataset.focow === '1' && !t.closest('.foco-w, [data-r6="foco"], [data-r6="foco-ver"]')) verFoco(false);
       if (fdp.dataset.abierto === '1' && !t.closest('.fdp, [data-r6="fondos-abre"]')) verFondos(false);
       if (noxF.dataset.abierto === '1' && !t.closest('.flota-nox, .nox-abre')) verNox(false);
+      if (nhF.dataset.abierto === '1' && !t.closest('.flota-nh, .bo-nh')) verNh(false);
     });
     marco.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (fdp.dataset.abierto === '1') { const b = $('[data-r6="fondos-abre"][aria-expanded="true"]'); verFondos(false); if (b) b.focus(); }
         else if (marco.dataset.focow === '1') { const b = $('[data-r6="foco"][aria-expanded="true"]'); verFoco(false); if (b) b.focus(); }
         else if (noxF.dataset.abierto === '1') verNox(false);
+        else if (nhF.dataset.abierto === '1') { verNh(false); nhB.focus(); }
         return;
       }
       const f = e.target.closest && e.target.closest('.fdp-b');   // flechas entre las miniaturas
@@ -907,6 +915,7 @@
       else if (a === 'pp-log') { const pl = b.closest('.plan'), on = pl.dataset.log !== '1'; pl.dataset.log = on ? '1' : '0'; b.setAttribute('aria-expanded', String(on)); if (on) pl.querySelector('.plan-log').scrollTop = 1e6; }
       else if (R.accion) R.accion(a, b, marco, e);
     });
+    $$('.nh').forEach((n) => R.nesseraHoy(n, api));   // Nessera hoy, en el inicio del chat
     // ola de píxeles en los botones principales de las pantallas
     marco.addEventListener('click', (e) => { const b = e.target.closest('.pant .bt.prim:not([data-r6])'); if (b) ola(b); });
 
@@ -990,7 +999,7 @@
       if (!cv._ro) { cv._ro = new ResizeObserver(([e]) => { cv._w = e.contentRect.width; cv._h = e.contentRect.height; if (PL) grafico(pl, PL.S, tAhora()); }); cv._ro.observe(cv); }
       const W = cv._w, H = cv._h, d = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
       if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-      const g = cv.getContext('2d'), tema = document.documentElement.dataset.tema;
+      const g = cv.getContext('2d'), tema = temaC();
       if (pl._tema !== tema) { const cs = getComputedStyle(pl); pl._tema = tema; pl._col = { lin: cs.getPropertyValue('--txt').trim(), ok: cs.getPropertyValue('--acc').trim(), mal: cs.getPropertyValue('--peligro').trim() }; pl._pat = null; }
       const C = pl._col;
       g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
@@ -1101,7 +1110,7 @@
       contarPlan();
     }
     // si cambia el tema con el plan quieto, se vuelve a dibujar el gráfico con los colores nuevos (el tamaño lo vigila un ResizeObserver)
-    new MutationObserver(() => { const pl = $('.plan'); if (PL && pl) { pl._tema = null; grafico(pl, PL.S, tAhora()); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+    new MutationObserver(() => { const pl = $('.plan'); if (PL && pl) { pl._tema = null; grafico(pl, PL.S, tAhora()); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema', 'data-paleta'] });
     api.planParar = () => {
       if (!PL || PL.fin || PL.parado || PL.tFijo != null) return;
       PL.tPar = tAhora(); PL.parado = true; clearTimeout(PL.reloj); pintar(PL.tPar, true);

@@ -380,8 +380,6 @@ html[data-reducir="1"] .ctx-giro { animation: none; }
 .fz-base { background: radial-gradient(80% 70% at 80% 110%, rgba(81, 189, 98, .45), transparent 70%), radial-gradient(70% 60% at 10% -10%, rgba(110, 166, 200, .5), transparent 70%), #101015; }
 .fz[aria-checked="true"] { outline: 2px solid var(--acc); outline-offset: 2px; }
 .fz-liso span { color: var(--txt); text-shadow: none; }
-/* las tarjetas oscuras (calendario de inicio, Nessera hoy) usan la etiqueta «ejemplo» de la noche también de día */
-.trk .ej { background: rgba(255, 255, 255, .12); color: var(--osc-t); }
 html[data-tema="dia"] .marco[data-fondo-vivo="1"] > .fondo { opacity: .4; }
 
 /* ================== OLA DE PÍXELES EN BOTONES ================== */
@@ -389,8 +387,8 @@ html[data-tema="dia"] .marco[data-fondo-vivo="1"] > .fondo { opacity: .4; }
 .bt.ola::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 70%; background: var(--arco-lin); -webkit-mask: radial-gradient(circle, #000 1.1px, transparent 1.6px) 0 0 / 5px 5px; mask: radial-gradient(circle, #000 1.1px, transparent 1.6px) 0 0 / 5px 5px; animation: ola .8s steps(10) both; pointer-events: none; }
 @keyframes ola { from { transform: translateX(-100%); opacity: 1; } 80% { opacity: 1; } to { transform: translateX(150%); opacity: 0; } }
 
-/* ================== INICIO ================== */
-.tarjetas.t-r6 { grid-template-columns: 1fr 1fr; }
+/* ================== INICIO (E-023, E-039) ================== */
+.tarjetas.t-r6 { grid-template-columns: 1fr 1fr; align-items: start; }
 /* inicio: arriba con un aire fijo en vez de centrado, para que al abrir el calendario nada salte; si no cabe, se baja */
 .marco[data-fase="inicio"] .cuerpo { justify-content: flex-start; overflow-y: auto; scrollbar-width: thin; }
 .marco.pc[data-fase="inicio"] .cuerpo { padding-top: 140px; }
@@ -452,20 +450,51 @@ html[data-tema="dia"] .nox { background: var(--osc); } /* de día es una tarjeta
 .nox-vacio { font-size: 13px; color: var(--osc-t2); margin: 0 0 8px; }
 .nox-in { animation: nox-in .35s var(--ease); }
 @keyframes nox-in { from { opacity: 0; transform: translateY(6px); } }
-.trk { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 16px; border-radius: var(--rad); background: var(--osc); color: var(--osc-t); }
-.trk-iz { display: flex; flex-direction: column; }
-.trk-t { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--osc-t2); }
-.trk-n { font-family: var(--f-num); font-size: 38px; font-weight: 600; line-height: 1.05; margin-top: 4px; }
-.trk-s { font-size: 12px; color: var(--osc-t2); }
-.trk-pts { --cols: 12; gap: 3px; margin-top: 8px; }
-.trk-pts i { background: rgba(255, 255, 255, .1); }
-.trk-pts i.on { background: var(--verde); }
-.trk-l { display: grid; gap: 7px; align-content: center; }
-.trk-l li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; font-size: 12.5px; color: var(--osc-t2); }
-.trk-l b { color: var(--osc-t); font-weight: 600; font-variant-numeric: tabular-nums; }
-.trk-i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--c); }
-.trk-i svg { width: 14px; height: 14px; fill: none; stroke: var(--osc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.movil .t-r6 .trk { flex: 0 0 86%; }
+/* Nessera hoy: el Enjambre (25-dic). La tarjeta es oscura en los dos temas; los puntos se dibujan en un canvas que cubre toda la tarjeta, detrás del texto */
+.nh { position: relative; isolation: isolate; overflow: hidden; padding: 13px 16px 14px; border-radius: var(--rad); background: var(--osc); color: var(--osc-t); -webkit-user-select: none; user-select: none; }
+.nh canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.nh button { color: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+.nh-c { display: flex; align-items: center; height: 20px; font-size: 13px; }
+.nh-c button { position: relative; display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.nh-c button::after { content: ""; position: absolute; inset: -13px -20px -9px -16px; }
+.nh svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; transition: transform .22s var(--ease), opacity .2s; }
+.nh button:hover > svg { transform: translate(2px, -2px); opacity: 1; }
+.nh [data-nh="deshacer"]:hover > svg { transform: rotate(-35deg); }
+.nh-c small { margin-left: auto; font-size: 12px; color: var(--osc-t2); }
+.nh-cu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, auto); gap: 14px; margin-top: 6px; }
+.nh-f { position: relative; min-height: 152px; touch-action: pan-x pan-y; }
+.nh-cap { position: absolute; left: 0; bottom: 4px; display: flex; align-items: center; gap: 6px; transition: opacity .2s; font-size: 12.5px; line-height: 18px; color: var(--osc-t2); white-space: nowrap; }
+.nh-cap.ido { opacity: 0; transition-duration: .06s; pointer-events: none; }
+.nh-cap b { color: var(--osc-t); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nh-cap button { position: relative; display: flex; align-items: center; gap: 4px; } .nh-cap button::after { content: ""; position: absolute; inset: -14px -6px -8px; }
+.nh-d { margin-right: -8px; }
+.nh-d button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 26px; padding: 0 8px; border-radius: 7px; font-size: 12px; color: var(--osc-t2); transition: background .18s, color .18s; }
+.nh-d b { font-family: var(--f-num); font-size: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; color: var(--osc-t); font-variant-numeric: tabular-nums; }
+.nh-d b i { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; font-style: normal; } .nh-d b em, .nh-d b s { display: block; font-style: normal; text-decoration: none; animation: nh-sube .38s var(--ease) both; } .nh-d b s { position: absolute; inset: 0; animation-name: nh-va; }
+@keyframes nh-sube { from { transform: translateY(100%); } } @keyframes nh-va { to { transform: translateY(-100%); } }
+.nh-d button:hover, .nh-d button.on { background: rgba(255, 255, 255, .075); color: var(--osc-t); }
+.nh-p { display: grid; grid-template-columns: 8fr 5fr 5fr 5fr; gap: 12px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--osc-linea); }
+.nh-p button { position: relative; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--osc-t2); transition: color .25s, transform .16s var(--ease); }
+.nh-p button:active { transform: scale(.96); }
+.nh-p button:hover, .nh-p button[aria-pressed="true"] { color: var(--osc-t); }
+.nh-p button::after { content: ""; position: absolute; inset: -9px -6px -14px; } .nh-p button::before { content: ""; position: absolute; inset: -4px -6px -7px; border-radius: 8px; background: rgba(255, 255, 255, .06); opacity: 0; transition: opacity .18s; }
+@media (hover: hover) { .nh-p button:hover::before { opacity: 1; } }
+.nh-p i { display: flex; gap: 3px; margin-top: 4px; }
+.nh-p u { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .35); transition: background .3s calc(var(--k) * 40ms); }
+.nh-p button:hover u { background: rgba(255, 255, 255, .5); } .nh-p u.on, .nh-p button:hover u.on { background: var(--verde); }
+.nh :focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; border-radius: 7px; }
+.nh-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* en la conversación la tarjeta vive en este botón, al lado del calendario; se abre como ventana */
+.botonera > .bo-nh { display: none; }
+.marco[data-fase="curso"] .botonera > .bo-nh { display: inline-flex; }
+.bo-nh svg { display: block; overflow: visible; fill: currentColor; } .bo-nh circle { fill-opacity: .58; } .bo-nh circle.on { fill: var(--verde); fill-opacity: 1; }
+.bo-nh.llega svg { opacity: 0; }
+.marco.pc > .flota-nh { width: 372px; } .marco.movil > .flota-nh { width: calc(100% - 20px); }
+.flota-nh .nh { border-radius: var(--rad-c); animation: none; } .marco > .flota-nh { box-shadow: var(--sombra-flota); }
+.nh-vuela, .nh.nh-copia { position: absolute; z-index: 45; pointer-events: none; } .nh.nh-copia { margin: 0; background: none; animation: none; }
+.movil .t-r6 .nh { flex: 0 0 86%; }
+.movil .nh-cu { grid-template-columns: minmax(0, 1fr) minmax(120px, auto); gap: 12px; }
+.movil .nh-d button { height: 36px; } .movil .nh-cap { bottom: 9px; }
 .movil .t-r6 { align-items: flex-start; }
 .movil .nox-abre { width: 44px; height: 44px; }
 .movil .nox { grid-template-columns: 1fr; }
@@ -475,9 +504,6 @@ html[data-tema="dia"] .nox { background: var(--osc); } /* de día es una tarjeta
 .movil .nox-der { padding: 18px 14px 18px; }
 .movil .nox-cal { grid-template-columns: repeat(7, 1fr); }
 .movil :is(.nox-d, .nox-cal .cm-v) { width: 42px; height: 42px; }
-.movil .trk { grid-template-columns: 1fr; gap: 8px; }
-.movil .trk-l { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
-.movil .trk-l li { grid-template-columns: 22px 1fr; } .movil .trk-l li b { grid-column: 2; margin-top: -4px; }
 
 /* ================== AXIOMA: FILTROS, CALENDARIO, RANGO (a ) ================== */
 .bl.fila2 { grid-row: span 2; }
@@ -1159,9 +1185,11 @@ button.cajon-f:hover { background: var(--sup3); color: var(--txt); }
 .movil .nav-asa { opacity: 1; width: 44px; height: 44px; margin-top: -22px; right: 0; }
 .movil .nav-f .nav-i b { margin-right: 36px; opacity: 1; }
 
-/* ================== NESSERA · SALUD : el tablero ocupa toda la vista ================== */
-.pant:has(> .salud-if) { padding: 0; overflow: hidden; }
-.pant > .salud-if { display: block; width: 100%; height: 100%; max-width: none; margin: 0; border: 0; color-scheme: dark; }
+/* ================== NESSERA · SALUD (18-dic): el tablero ocupa toda la vista ================== */
+.vista-otra > .pant[hidden] { display: none; }
+.vista-otra > .salud-if { display: block; flex: 1; min-height: 0; width: 100%; margin: 0; border: 0; color-scheme: dark; }
+/* en pausa: fuera de la pantalla pero con su mismo tamaño, para que al volver no tenga que rearmarse */
+.vista-otra > .salud-if.dormida { position: absolute; top: 0; bottom: 0; left: -200vw; height: 100%; visibility: hidden; }
 
 /* ===== Nessera en el teléfono : una sola fila arriba. «Nessera» + «Salud ▾» a la izquierda; a la derecha, avisos y ajustes.
    La fila de secciones se vuelve un menú que baja del selector; calendario, fondo e hiperfoco pasan a los ajustes de Salud. ===== */
