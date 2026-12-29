@@ -13,7 +13,7 @@
   const aMin = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
   const aHora = (m) => `${Math.floor(m / 60) % 24}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
   const mil = (n) => n.toLocaleString('es-CL'), contar = (b, de, ms) => { const n = +b.dataset.n; if (n < 1000) R.cuentaA(b, de, n, ms); };   // los miles llevan punto
-  const corto = (h) => h.replace(/^0/, '');
+  const corto = (h) => h.replace(/^0(?=\d:)/, '');
   const dura = (m) => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`; };
   const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2011/g, '-').toLowerCase();
   const EJ = R.ej;
@@ -32,14 +32,15 @@
   /* ================== estado ================== */
   let S = null;
   const semilla = () => ({ v: 1, marca: {}, leido: {}, cat: {}, resp: {}, borr: {}, est: {}, avisa: {}, nuevos: [], feed: null, off: {}, arre: {}, sig: 0,
+    guar: {}, basta: [], sube: {}, gusta: {}, ngusta: {}, nguar: {}, auto: {},
     cfg: { temas: D.TEMAS.slice(), callados: [], clima: 'hoy', ruta: '', antes: 30, eventos: 1, salida: 1, lleva: [['Calculadora', 0], ['Cargador', 0]], cuentas: D.CUENTAS.map((c) => c.u), estilos: [] } });
-  function cargar() { try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; } if (!S || S.v !== 1) S = semilla(); }
+  function cargar() { try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; } if (!S || S.v !== 1) S = semilla(); const n = semilla(); ['guar', 'basta', 'sube', 'gusta', 'ngusta', 'nguar', 'auto'].forEach((k) => { if (!S[k]) S[k] = n[k]; }); }
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* sin permiso para guardar: sigue en memoria */ } };
   const todos = () => D.MENSAJES.concat(S.nuevos), msj = (id) => todos().find((m) => m.id === id), fu = (m) => D.fuente(m.app || m);
   const via = (m) => m.via || fu(m).via, cat = (m) => S.cat[m.id] || m.cat, resp = (m) => S.resp[m.id] || m.resp, leido = (m) => !!(m.leido || S.leido[m.id]);
   const orden = (m) => (m.dia ? 0 : 1440) + aMin(m.h) + (m.n || 0) / 1000;
-  const deHoy = () => todos().filter((m) => !m.dia), vale = (m) => S.marca[m.id] !== 'no' && !resp(m);
-  const recientes = () => deHoy().filter(vale).sort((a, b) => orden(b) - orden(a)), porPeso = (a, b) => (S.marca[b.id] === 'si' ? 200 : b.val) - (S.marca[a.id] === 'si' ? 200 : a.val);
+  const deHoy = () => todos().filter((m) => !m.dia), vale = (m) => S.marca[m.id] !== 'no' && !resp(m) && !S.guar[m.id] && !S.basta.includes(m.de);
+  const recientes = () => deHoy().filter(vale).sort((a, b) => orden(b) - orden(a)), peso = (m) => (S.marca[m.id] === 'si' ? 200 : m.val + (S.sube[m.de] || 0) * 6), porPeso = (a, b) => peso(b) - peso(a);
   const importante = (m) => S.marca[m.id] !== 'no' && (S.marca[m.id] === 'si' || m.val >= 84), espera = (m) => m.esp && vale(m);
   const estilos = () => D.ESTILOS.concat(S.cfg.estilos), estilo = (m) => estilos().find((e) => e.id === (S.est[m.id] || m.est)) || D.ESTILOS[2];
   const texto = (m) => S.borr[m.id] != null ? S.borr[m.id] : m.bor && !resp(m) ? D.escribir(m, 0, estilo(m)) : '';
@@ -79,18 +80,18 @@
   const anima = (el, k, o) => (reducir() || !el ? null : el.animate(k, { easing: CURVA, ...o }));
 
   /* ================== avisos y ventanas (misma forma que las de la Agenda) ================== */
-  function avisar(v, msg, deshacer) {
+  function avisar(v, msg, deshacer, ms = 5500) {
     let c = v.marco.querySelector(':scope > .ax-avisos'); if (!c) { c = document.createElement('div'); c.className = 'ax-avisos'; c.setAttribute('role', 'status'); v.marco.appendChild(c); }
     c.innerHTML = ''; const a = document.createElement('div'); a.className = 'ax-aviso'; a.innerHTML = `<span>${esc(msg)}</span>${deshacer ? '<button>Deshacer</button>' : ''}`;
-    let t; const fuera = () => a.remove(), cuenta = () => { clearTimeout(t); t = setTimeout(fuera, 5500); };
+    let t; const fuera = () => a.remove(), cuenta = () => { clearTimeout(t); t = setTimeout(fuera, ms); };
     a.addEventListener('click', (e) => { if (e.target.closest('button')) { deshacer(); fuera(); } }); a.addEventListener('pointerenter', () => clearTimeout(t)); a.addEventListener('pointerleave', cuenta); c.appendChild(a); cuenta();
   }
-  function abrir(v, { cl = '', titulo, html, ancla, vivo, id }) {
+  function abrir(v, { cl = '', titulo, html, ancla, vivo, id, post }) {
     if (v.capa && v.capa.id === id) { cerrar(v); return null; } cerrar(v, false);
     const pop = !!ancla && v.tipo === 'pc', el = document.createElement('div'); el.className = `ax-capa mt-capa ${pop ? 'pop' : 'modal'} ${cl}`;
     el.innerHTML = `${pop ? '' : '<div class="ax-velo" data-mt="cierra"></div>'}<div class="ax-caja" role="dialog" ${pop ? '' : 'aria-modal="true"'} aria-label="${esc(titulo)}" tabindex="-1"></div>`;
-    const caja = el.lastElementChild, c = v.capa = { el, caja, pop, id, ancla, vuelve: llave(ancla || document.activeElement) }; c.pinta = () => { const f = caja.contains(document.activeElement) ? llave(document.activeElement) : '', s = caja.querySelector('.mt-aj'), y = s ? s.scrollTop : 0; caja.innerHTML = vivo(); const s2 = caja.querySelector('.mt-aj'); if (s2) s2.scrollTop = y; const n = f && caja.querySelector(f); if (n) n.focus({ preventScroll: true }); };
-    if (vivo) c.pinta(); else caja.innerHTML = html; v.marco.appendChild(el);
+    const caja = el.lastElementChild, c = v.capa = { el, caja, pop, id, ancla, vuelve: llave(ancla || document.activeElement) }; c.pinta = () => { const f = caja.contains(document.activeElement) ? llave(document.activeElement) : '', s = caja.querySelector('.mt-aj'), y = s ? s.scrollTop : 0; caja.innerHTML = vivo(); const s2 = caja.querySelector('.mt-aj'); if (s2) s2.scrollTop = y; const n = f && caja.querySelector(f); if (n) n.focus({ preventScroll: true }); if (post && caja.isConnected) post(caja); };
+    if (vivo) c.pinta(); else caja.innerHTML = html; v.marco.appendChild(el); if (post) post(caja);
     if (pop) {
       const m = v.marco.getBoundingClientRect(), z = m.width / v.marco.offsetWidth || 1, r = ancla.getBoundingClientRect(), W = v.marco.offsetWidth, Al = v.marco.offsetHeight, w = caja.offsetWidth, h = caja.offsetHeight;
       const x0 = (r.left - m.left) / z, x1 = (r.right - m.left) / z, y0 = (r.top - m.top) / z, y1 = (r.bottom - m.top) / z, x = lim(x0 + w <= W - 10 ? x0 : x1 - w, 10, W - w - 10), y = lim(y1 + 6 + h <= Al - 10 ? y1 + 6 : y0 - 6 - h, 10, Math.max(10, Al - h - 10));
@@ -101,6 +102,9 @@
   function cerrar(v, foco = true) { const c = v.capa; if (!c) return; v.capa = null; if (c.alCerrar) c.alCerrar(); c.el.remove(); if (foco && c.vuelve) { const n = v.marco.querySelector(c.vuelve); if (n) n.focus({ preventScroll: true }); } }
   const cabeza = (t, s = '') => `<header class="ax-cz"><div><h3>${t}</h3>${s ? `<p>${s}</p>` : ''}</div><button class="ax-ib" data-mt="cierra" aria-label="Cerrar">${ic('x', 'i-s')}</button></header>`;
 
+  /* lo que usan los 6 diseños del Resumen (metis-resumen.js, que se carga después y pone K.dis) */
+  const K = window.METIS_K = {};
+
   /* ================================================================ RESUMEN ================================================================ */
   const fila = (m, i) => `<article class="mt-f" data-id="${m.id}"><span class="mt-f-h si" aria-hidden="true">${gl('resp', 'i-s')}Responder</span><span class="mt-f-h no" aria-hidden="true">No importa${ic('x', 'i-s')}</span>
       <div class="mt-f-m"><button class="mt-f-b" data-mt="abre" data-id="${m.id}">${av(fu(m))}<span class="mt-f-t"><span class="mt-f-q"><b>${esc(m.de)}</b><time>${i ? hace(m) : 'Último en llegar, ' + hace(m)}</time></span><span class="mt-f-x">${m.quien ? esc(m.quien) + ': ' : ''}${esc(m.txt)}</span>${i && m.por ? `<span class="mt-por">${esc(m.por)}</span>` : ''}</span></button>
@@ -110,6 +114,7 @@
     <section class="mt-sal cas" style="--i:2" aria-label="Antes de salir"><div data-z="cielo"></div><div class="mt-campo"><canvas aria-hidden="true"></canvas><div data-z="pins"></div><span class="mt-lee" hidden></span><div class="mt-eje" aria-hidden="true">${[6, 9, 12, 15, 18, 21].map((h) => `<i style="--x:${(h - 6) / 17}">${h}</i>`).join('')}</div></div><div data-z="ev"></div><div data-z="rutas"></div></section>
     <section class="mt-not cas" style="--i:4" aria-label="Noticias" data-z="not"></section><section class="mt-ig cas" style="--i:5" aria-label="Instagram" data-z="ig"></section>`;
   function pintarR(v) {
+    if (K.dis && v.dis) { K.dis.pintar(v); return; }                             // los 6 diseños viven en metis-resumen.js
     const h = deHoy(), n = h.length, e = h.filter(espera).length, sin = todos().filter((m) => !leido(m) && S.marca[m.id] !== 'no').length; feed();
     pon(v, 'num', `<div class="mt-num"><b data-n="${n}" ${n > 999 ? 'data-largo' : ''}>${mil(n)}</b><p><strong>${n === 1 ? 'mensaje' : 'mensajes'} hoy</strong><span>${e ? `${pl(e, 'espera', 'esperan')} tu respuesta` : 'Nadie espera tu respuesta'}</span></p><div class="mt-num-d">${EJ}${v.tipo === 'movil' ? `<button class="mt-baja" data-mt="baja" aria-label="Bajar a Antes de salir">${S.off.clima ? '' : `<b>${Math.round(grados(ahora() / 60))}°</b>`}${S.off.clima ? 'Salir' : ROPA[consejo().r][1]}${ic('chevD', 'i-s')}</button>` : ''}</div></div>`);
     pon(v, 'apps', `<div class="mt-apps">${D.FUENTES.map((f) => { const k = h.filter((m) => m.app === f.id).length; return `<button class="mt-app" data-mt="app" data-v="${f.id}" ${k ? '' : 'data-cero'} aria-label="${f.n}: ${k} hoy" title="${f.n}">${av(f, 'ch')}<span><b>${mil(k)}</b><em>${f.n}</em></span></button>`; }).join('')}</div>`);
@@ -119,6 +124,7 @@
   }
   const quietos = (v) => v.root.querySelectorAll('.orbe-m canvas').forEach(R.orbeQuieto);
   function arrancarR(v) {
+    if (K.dis && K.dis.arrancar(v)) return;
     v.root.className = 'mt mt-r'; v.root.innerHTML = ESQ_R; v.campo = new Campo(v); pintarR(v);
     const b = v.root.querySelector('.mt-num b'); if (b) contar(b, 0, 700);
   }
@@ -139,7 +145,8 @@
     pintar(v); otros(v); const vecina = v.root.querySelector(`.mt-hue[data-i="${i}"] .mt-f:not(.sale) [data-mt="no"]`); if (vecina && foco) vecina.focus({ preventScroll: true });
     avisar(v, 'Marcado como no importante', () => { if (antes) S.marca[id] = antes; else delete S.marca[id]; const j = S.feed.indexOf(sig && sig.id); S.feed[j < 0 ? i : j] = id; guardar(); VISTAS.forEach((w) => { w.moviendo = 0; }); pintarTodo(); const f = v.root.querySelector(`.mt-f[data-id="${id}"]`); anima(f, [{ transform: 'translate3d(-40px, 0, 0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240 }); });
   }
-  function llega(v) {                                                         // «Que llegue un mensaje»: entra arriba y empuja al que estaba
+  function llega(v) { if (K.dis && v.dis) { K.dis.llega(v); return; }
+                                                          // «Que llegue un mensaje»: entra arriba y empuja al que estaba
     const b = D.NUEVOS[S.sig % D.NUEVOS.length]; if (S.off[b.app]) { S.sig++; avisar(v, `${D.fuente(b.app).n} está apagada: no entran sus mensajes`); return; }
     const m = { ...b, id: 'n' + (++S.sig), n: S.sig, dia: 0, h: aHora(ahora()).padStart(5, '0') }; S.nuevos.push(m); feed(); S.feed[0] = m.id; guardar();
     VISTAS.forEach((w) => { if (!w.root || !w.root.isConnected) return; const n0 = deHoy().length - 1; pintar(w); if (w.pant === 'resumen') { contar(w.root.querySelector('.mt-num b'), n0, 300); anima(w.root.querySelector('.mt-hue.pri .mt-f'), [{ transform: 'translate3d(0, -22px, 0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320 }); } else if (w.pant === 'mensajes') abajo(w, true); });
@@ -256,6 +263,7 @@
       <section><h4>Ruta que va primero</h4>${opc('ruta', [['', 'Según la Agenda'], ['ida', 'Ir al campus'], ['vuelta', 'Volver a casa'], ['huerto', 'Al huerto']])}</section>
       <section id="mt-aj-temas"><h4>Temas de noticias</h4><div class="mt-tags">${S.cfg.temas.map((t) => `<button data-mt="tema-x" data-v="${esc(t)}" aria-label="Quitar ${esc(t)}">${esc(t)}${ic('x', 'i-s')}</button>`).join('')}</div><form data-mt-f="tema"><input class="ax-in" id="mt-in-tema" maxlength="24" placeholder="Agregar un tema" aria-label="Agregar un tema"><button class="ax-bt">Agregar</button></form></section>
       <section><h4>Cuentas de Instagram</h4>${D.CUENTAS.map((c) => `<label class="mt-aj-f"><span><b>${esc(c.u)}</b></span><button class="sw" role="switch" aria-checked="${S.cfg.cuentas.includes(c.u)}" aria-label="${esc(c.u)}" data-mt="cuenta" data-v="${esc(c.u)}"><i></i></button></label>`).join('')}</section>
+      ${S.basta.length ? `<section><h4>Lo que MONA dejó de mostrarte</h4><div class="mt-tags">${S.basta.map((t) => `<button data-mt="d-vuelve" data-v="${esc(t)}" aria-label="Volver a mostrar ${esc(t)}">${esc(t)}${ic('x', 'i-s')}</button>`).join('')}</div></section>` : ''}
       <section class="mt-aj-p"><h4>Para probar la maqueta</h4><div class="mt-aj-f"><span><b>Clima</b></span>${opc('clima', [['hoy', 'Hoy'], ['lluvia', 'Lluvia'], ['calor', 'Calor']])}</div><div class="mt-aj-b"><button class="ax-bt" data-mt="llega">${ic('bajar', 'i-s')}Que llegue un mensaje</button><button class="ax-bt" data-mt="restaurar">${ic('giro', 'i-s')}Restaurar los ejemplos</button></div></section></div>` });
     if (cual === 'temas' && v.capa) { const t = v.capa.caja.querySelector('#mt-aj-temas'); t.scrollIntoView({ block: 'center' }); if (v.tipo === 'pc') t.querySelector('input').focus({ preventScroll: true }); }
   }
@@ -360,7 +368,7 @@
     if (Math.abs(d - y) > 1) h.scrollTo({ top: d, behavior: reducir() ? 'auto' : 'smooth' });
   }
   const sub = (v, t) => { const n = v.marco.querySelector('.m-sub'); if (n) n.textContent = t; };
-  function volver(v) { cerrar(v, false); v.pant = 'resumen'; v.marco.dataset.metis = 'resumen'; sub(v, 'Resumen'); arrancarR(v); const b = v.root.querySelector('.mt-ir'); if (b) b.focus({ preventScroll: true }); }
+  function volver(v) { cerrar(v, false); v.pant = 'resumen'; v.marco.dataset.metis = 'resumen'; sub(v, 'Resumen'); arrancarR(v); const b = v.root.querySelector('.mt-ir, .mr-ir'); if (b) b.focus({ preventScroll: true }); }
   function elegir(v, id, { abre = true, responde = false } = {}) {
     v.baja = false; S.leido[id] = 1; if (v.sel !== id) { v.modo = 'proponer'; v.post = 0; v.conf = false; } v.sel = id; v.abre = abre ? (v.abre === id ? null : id) : null; if (responde || !v.resp || v.resp !== id) v.resp = responde ? id : v.resp && v.resp !== id ? id : v.resp || id; guardar(); pintarM(v); otros(v); v.baja = true; v.fijo = null; asoma(v, id);
     if (responde) { const ta = v.root.querySelector('.mt-co textarea'); if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } anima(v.root.querySelector('.mt-co-q'), [{ opacity: 0, transform: 'translate3d(0, 8px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 200 }); }
@@ -453,7 +461,7 @@
   };
   function cambio(v) { guardar(); pintarTodo(); if (v.capa && v.capa.pinta && v.capa.id === 'ajustes') v.capa.pinta(); }
   const vistaDe = (el) => { const m = el.closest && el.closest('.marco'); return m && VISTAS.get(m); };
-  let mudo = 0;
+  let mudo = 0; K.calla = () => { mudo = performance.now(); };
   document.addEventListener('click', (e) => { if (performance.now() - mudo < 90 && e.target.closest && e.target.closest('.mt')) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-mt]'); if (b && !b.disabled) { const v = vistaDe(b); if (v && ACC[b.dataset.mt]) { e.preventDefault(); ACC[b.dataset.mt](v, b, e); } return; }
@@ -509,12 +517,14 @@
     v.root = root; v.moviendo = 0; const d = root.dataset.donde || '';
     if (root.dataset.pant === 'cx') { v.pant = 'cx'; marco.dataset.metis = 'cx'; v.cxf = ''; arrancarCx(v); } else if (d.startsWith('mensajes')) { const id = d.split(':')[1]; verMensajes(v, id && msj(id) ? id : null, null, D.fuente(id) ? id : 'gen'); } else { v.pant = 'resumen'; marco.dataset.metis = 'resumen'; v.ropa = null; arrancarR(v); }
   }
+  Object.defineProperty(K, 'S', { get: () => S });
+  Object.assign(K, { R, D, A, H, ic, gl, av, esc, lim, pl, mil, corto, dura, aHora, aMin, fu, msj, todos, deHoy, vale, espera, leido, peso, porPeso, importante, hace, feed, recientes, abrir, cerrar, cabeza, avisar, anima, resorte, reducir, guardar, pintar, pintarTodo, otros, VISTAS, vistaDe, ACC, verMensajes, grados, consejo, clima, PRENDA, percha, suma, Rutas, pon, quietos, color, mez, rgb, contar, cambio, ahora });
   cargar();
   const entrar = R.alEntrar; R.alEntrar = (raiz) => { entrar(raiz); const v = VISTAS.get(raiz.closest('.marco')); if (v) cerrar(v, false); raiz.querySelectorAll('.mt').forEach(montar); };
   const quieto = () => !document.hidden && !(document.activeElement && document.activeElement.matches('textarea, input'));
   setInterval(() => { if (quieto()) VISTAS.forEach((v) => { if (v.pant !== 'mensajes') pintar(v); }); }, 30000);      // el reloj de la maqueta avanza
   addEventListener('storage', (e) => { if (e.key === CLAVE && e.newValue) { cargar(); pintarTodo(); } });
-  const recolor = () => setTimeout(() => VISTAS.forEach((v) => { if (!v.root || !v.root.isConnected || v.pant !== 'resumen') return; v.campo.colores(); v.campo.pinta(performance.now()); v.root.querySelectorAll('canvas[data-ruta]').forEach((c) => c._ru && c._ru.medir()); quietos(v); }), 60);
+  const recolor = () => setTimeout(() => VISTAS.forEach((v) => { if (!v.root || !v.root.isConnected || v.pant !== 'resumen') return; if (v.dis) { K.dis.recolor(v); return; } v.campo.colores(); v.campo.pinta(performance.now()); v.root.querySelectorAll('canvas[data-ruta]').forEach((c) => c._ru && c._ru.medir()); quietos(v); }), 60);
   new MutationObserver(recolor).observe(H, { attributes: true, attributeFilter: ['data-tema', 'data-paleta'] }); addEventListener('euclides-paleta', recolor);
 
   window.METIS = { resumen: (donde = '') => `<div class="mt" data-donde="${esc(donde)}"></div>`, conexiones: () => '<div class="mt" data-pant="cx"></div>', estado: () => S };

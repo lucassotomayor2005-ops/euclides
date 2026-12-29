@@ -20,8 +20,7 @@ FECHAS = {'fecha', 'dia', 'inicio', 'fin', 'creado', 'editado', 'recibido', 'act
 SALUD = {'pasos', 'pulso', 'sueno', 'sueño', 'peso', 'calorias', 'calorías', 'distancia', 'frecuencia_cardiaca',
          'presion', 'presión', 'glucosa', 'saturacion', 'saturación', 'bpm', 'steps', 'sleep', 'heart_rate'}
 MONTOS = {'monto', 'monto_clp', 'monto (clp)', 'saldo', 'deuda', 'clp', 'ingresos', 'egresos', 'neto'}
-FUENTES_SALUD = {'notion_habitos', 'notion_paginas_habitos', 'health_connect', 'notebooklm_salud',
-                 'notebooklm_psicologia', 'notion_paginas_entrenos', 'notion_paginas_comidas'}
+FUENTES_SALUD = {'habitos', 'health_connect', 'reloj', 'cuaderno_salud', 'entrenos', 'comidas'}
 
 
 def digest(obj):
